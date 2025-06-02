@@ -1,252 +1,8 @@
+import { PeerConnection } from './api-p2p.mjs';
+import { AsError, AsNegotiation, AsNewPlayer, AsWelcomeMaster, AsWelcomePlayer, ControlRoom, ISignaler, JoinRoom, Signaler } from './api-server.mjs';
 import { PositionedMarker } from './common.mjs';
 
-// Server messages. Each of these has its equivalent defined in api/protocol/protocol.go
-// Check the go file for documentation
-
-interface Negotiation {
-  type?: 'Negotiation';
-  player_id?: string;
-  description?: any;
-  candidate?: any;
-}
-function AsNegotiation(obj: any): Negotiation | null {
-  if ( obj.type !== 'Negotiation') return null;
-  return obj as Negotiation;
-}
-
-interface WelcomeMaster {
-  type?: 'WelcomeMaster';
-  config: RTCConfiguration;
-  room: string;
-  secret: string;
-}
-function AsWelcomeMaster(obj: any): WelcomeMaster | null {
-  if ( obj.type !== 'WelcomeMaster') return null;
-  return obj as WelcomeMaster;
-}
-
-interface WelcomePlayer {
-  type?: 'WelcomePlayer';
-  config: RTCConfiguration;
-}
-function AsWelcomePlayer(obj: any): WelcomePlayer | null {
-  if ( obj.type !== 'WelcomePlayer') return null;
-  return obj as WelcomePlayer;
-}
-
-interface Error {
-  type?: 'Error';
-  error: string;
-}
-function AsError(obj: any): Error | null {
-  if ( obj.type !== 'Error') return null;
-  return obj as Error;
-}
-
-interface NewPlayer {
-  type?: 'NewPlayer';
-  player_id: string;
-}
-function AsNewPlayer(obj: any): NewPlayer | null {
-  if ( obj.type !== 'NewPlayer') return null;
-  return obj as NewPlayer;
-}
-
-class ControlRoom {
-  constructor(public room: string, public secret: string) {}
-}
-
-class JoinRoom {
-  constructor(public room: string) {}
-}
-
-
-// END shared messages
-
-type AnyServerMessage = NewPlayer | Negotiation | WelcomeMaster | WelcomePlayer | Error;
-
-// ISignaler is the interface to send and receive control messages to negotiate webRTC.
-interface ISignaler {
-  send(data: Negotiation): void;
-  onMessage: (msg: AnyServerMessage) => void;
-}
-
-// Signaler is the websocket connection to the server used to negotiate webRTC.
-class Signaler extends EventTarget implements ISignaler {
-  private _url: string;
-  private _s?: WebSocket;
-
-  // Callback on message received.
-  // Can be registered as event.
-  onMessage = (msg: AnyServerMessage) => { };
-
-  // Callback which is called when the connection drops.
-  // Can be registered as event.
-  onDisconnection = () => { };
-
-  constructor(role: 'master' | 'player') {
-    super();
-    this._url = `./api/${role}`;
-  }
-
-  // connects to the server, the promise is resolved when the connection is established.
-  connect(): Promise<void> {
-    const socket = new WebSocket(this._url);
-    const _sPromise = new Promise<void>((resolve, reject) => {
-      socket.addEventListener('open', (ev) => {
-        this._s = socket;
-        resolve();
-      });
-      socket.addEventListener('error', (ev) => {
-        reject(new Error('cannot connect to server'));
-      });
-      socket.addEventListener('message', (ev) => {
-        const msg = JSON.parse(ev.data);
-        this.dispatchEvent(new CustomEvent('onMessage', {detail: msg}));
-        this.onMessage(msg);
-      });
-      socket.addEventListener('close', (ev) => {
-        this.dispatchEvent(new Event('onMessage'));
-        this._s = undefined;
-        this.onDisconnection();
-      });
-    });
-    return _sPromise;
-  }
-
-  async close() {
-    if (!this._s) {
-      return;
-    }
-    this._s.close();
-  }
-
-  // data will be sent as json.
-  // It is required to call connect() before calling send.
-  async send(data: Negotiation | ControlRoom | JoinRoom) {
-    if ( !this._s ) {
-      throw(new Error('websocket not connected'));
-    }
-    this._s!.send(JSON.stringify(data));
-  }
-}
-
-
-// PeerConnection is a webRTC data connection.
-class PeerConnection {
-  _peer?: RTCPeerConnection;
-  _data?: RTCDataChannel;
-
-  onConnectionChange = (connected: boolean) => {};
-  onMessage = (msg: any) => {};
-
-  // Connect to webRTC following the perfect negotiation pattern.
-  // https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Perfect_negotiation
-  //
-  // Config is the initial configuration.
-  // signaler is used only to exchange candidates, no other message is handled, server errors are just logged.
-  // one peer must be polite, the other must be not polite.
-  connect(config: RTCConfiguration, signaler: ISignaler, polite: boolean) {
-    console.log('webRTC config', config, 'politeness', polite);
-
-    const pc = new RTCPeerConnection(config);
-    const dc = pc.createDataChannel('data', {
-      negotiated: true, // Both sides call createDataChannel with agreed ID.
-      id: 0,
-    });
-    dc.onmessage = (ev) => { this.onMessage(ev.data) };
-
-    pc.onicecandidate = ({ candidate }) => signaler.send({ candidate: candidate });
-
-    let makingOffer = false;
-    pc.onnegotiationneeded = async () => {
-      // This is called as soon as we end.
-      try {
-        makingOffer = true;
-        await pc.setLocalDescription();
-        signaler.send({ description: pc.localDescription });
-      } catch (err) {
-        console.error(err);
-      } finally {
-        makingOffer = false;
-      }
-    };
-
-    let ignoreOffer = false;
-    signaler.onMessage = async (msg) => {
-      const error = AsError(msg);
-      if (error) {
-        console.log('signal error', error);
-        return;
-      }
-      const n = AsNegotiation(msg);
-      if ( n == null) {
-        console.log('unsupported message during negotiation', msg);
-        return;
-      }
-      try {
-        if (n.description) {
-          const offerCollision = n.description.type === 'offer' && (makingOffer || pc.signalingState !== 'stable');
-
-          ignoreOffer = !polite && offerCollision;
-          if (ignoreOffer) {
-            return;
-          }
-          await pc.setRemoteDescription(n.description);
-          if (n.description.type === 'offer') {
-            await pc.setLocalDescription();
-            signaler.send({ description: pc.localDescription });
-          }
-        } else if (n.candidate) {
-          try {
-            await pc.addIceCandidate(n.candidate);
-          } catch (err) {
-            if (!ignoreOffer) {
-              throw err;
-            }
-          }
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    pc.oniceconnectionstatechange = () => {
-      console.log('oniceconnectionstatechange', pc.iceConnectionState);
-      // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/iceConnectionState#value
-      // new -> checking -> connected -> completed
-      // disconnected can be a transient error.
-      // pc.restartIce() can be called on failed connection to retry.
-      switch( pc.iceConnectionState ) {
-        case 'connected':
-        case 'completed': // Everything is connected!
-          this._peer = pc;
-          this._data = dc;
-          this.onConnectionChange(true);
-          break;
-        case 'failed':
-        case 'disconnected':
-          this.onConnectionChange(false);
-          break;
-        case 'closed':
-          this._peer = undefined;
-          this._data = undefined;
-          this.onConnectionChange(false);
-          break;
-      }
-    };
-  }
-
-  close() {
-    this._data?.close();
-    this._peer?.close();
-  }
-
-  send(msg: string) {
-    this._data!.send(msg);
-  }
-}
-
+// Is the connection that a player establishes to a master.
 export class PlayerPeerConnection {
   private _roomID;
   private _controlConn: Signaler;
@@ -255,6 +11,8 @@ export class PlayerPeerConnection {
   onMap = (data: string) => { };
   onMarkers = (data: PositionedMarker[]) => { };
   onPointer = (x: number, y: number) => { };
+
+  // TODO we should handle also webRTC connection drops.
   onConnectionChange = (room: string | false) => { };
 
   constructor(roomID: string) {
@@ -330,12 +88,16 @@ export class PlayerPeerConnection {
   }
 }
 
-// All the messages sent are enriched with the player_id field.
-// Received messages are filtered by player_id;
+// IDSignaler is wrapper around a Signlaler designed to communicate with a single player specified by its ID.
+//
+// All the messages sent are assumed to be objects and are enriched with the player_id field.
+// Received messages are dispatched to the onMessage only if the field player_id matches the ID passed to the constructor.
 class IDSignaler implements ISignaler{
   private _signaler: Signaler;
   private _playerID: string;
 
+  // onMessage is called for every message, received by the wrapped Signaler,
+  // which has the player_id field set to the current player.
   onMessage = (msg: any) => {};
 
   constructor(sender: Signaler, playerID: string){
@@ -345,6 +107,9 @@ class IDSignaler implements ISignaler{
     this._signaler.addEventListener('onMessage', this._filterMessages);
   }
 
+  // send sends data to the current player.
+  // 
+  // data must be an object, its player_id field will be set to the current player ID.
   send(data: any) {
     data.player_id = this._playerID;
     this._signaler.send(data);
@@ -361,6 +126,8 @@ class IDSignaler implements ISignaler{
   }
 }
 
+
+// ToPlayerConnection is the connection from the master to a single player.
 class ToPlayerConnection {
   private _signaler: IDSignaler;
   private _conn: PeerConnection
@@ -389,6 +156,7 @@ class ToPlayerConnection {
   }
 }
 
+// MasterPeerConnection handles all the connections from the master to all the players.
 export class MasterPeerConnection {
   private _players = new Map<string, ToPlayerConnection>()
   private _controlConn: Signaler;
