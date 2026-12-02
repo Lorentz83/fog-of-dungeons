@@ -63,6 +63,9 @@ func main() {
 	m := http.NewServeMux()
 	m.Handle(path.Join(*basePath)+"/", http.StripPrefix(*basePath, &server.IndexFile{H: staticHandler, Index: "/master.html"}))
 	m.Handle(path.Join(*basePath, "/api/")+"/", http.StripPrefix(*basePath, api))
+	if bp := *basePath; bp != "" {
+		m.Handle("/", http.RedirectHandler(bp+"/", http.StatusFound))
+	}
 
 	s := &server.Logger{H: m}
 
