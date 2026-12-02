@@ -30,6 +30,20 @@ Please note that if you want to share the map with the players you
 shuld use your IP address instead of localhost, and likely have the
 players connected to the same network.
 
+## Tests
+
+The end to end UI tests use Selenium and Jest, and need Node.js and a local
+Chrome. Start a dev server on port 8081 (Docker or Podman required), then
+run the tests from another terminal:
+
+```
+port=127.0.0.1:8081 ./docker-dev-server.sh
+npm install
+npm test
+```
+
+Set `BASE_URL` to test a different server and `HEADFUL=1` to see the browser.
+
 ## Known issues
 
 This project is the result of some fun cowboy codeing done during a vacation.
