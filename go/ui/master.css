@@ -67,7 +67,7 @@ button {
 }
 
 .main {
-  --sidebar-width: 16em;
+  --sidebar-width: 18em;
   min-height: 100vh;
   position: relative;
   display: flex;
@@ -94,6 +94,14 @@ button {
       }
     }
   }
+}
+
+#makers-container {
+  max-height: 175px;
+  overflow-y: scroll;
+  border: 2px inset #eee;
+  padding: 4px;
+  text-align: center;
 }
 
 #disconnected {

@@ -201,15 +201,20 @@ export class MarkerPlacer {
     }
 
     // adds a new marker
-    add(mi: MarkerIcon) {
+    add(mi: MarkerIcon, position?: {x: number, y: number}) {
         const old = this.getList();
         const cfg = new PositionedMarker(mi);
 
         // Center it in the container.
         let x = +getComputedStyle(this._container).getPropertyValue('width').slice(0,-2);
         let y = +getComputedStyle(this._container).getPropertyValue('height').slice(0,-2);
-        cfg.x = Math.round( x / 2 - cfg.width / 2);
-        cfg.y = Math.round( y / 2 - cfg.height / 2);
+        if ( position ) {
+            cfg.x = position.x;
+            cfg.y = position.y;
+        } else {
+            cfg.x = Math.round( x / 2 - cfg.width / 2);
+            cfg.y = Math.round( y / 2 - cfg.height / 2);
+        }
 
         const m = new LiveMarker(this._container, cfg);
         this._markers.set(cfg.id, m);
@@ -453,6 +458,21 @@ export class Painter {
     }
 
     constructor(mapContainer: HTMLDivElement) {
+
+        mapContainer.addEventListener('dragover', (event) => {
+            event.preventDefault();
+        });
+        mapContainer.addEventListener('drop', (event) => {
+            event.preventDefault();
+            const d = event.dataTransfer?.getData('text/marker');
+            if ( !d )
+                return;
+            const m = JSON.parse(d) as MarkerIcon;
+            console.log('mapContainer drop', m, event)
+            const pos = relativeCoordinates(mapContainer, event.clientX - m.width/2, event.clientY - m.height/2);
+            this._markerPlacer.add(m, pos)
+        });
+
         this._canvasBase = new CustomCanvas();
         this._canvasFog = new CustomCanvas();
         this._cursor = new CanvasCursor();

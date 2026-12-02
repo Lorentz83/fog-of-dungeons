@@ -36,43 +36,45 @@ async function populateMapList(storage: MapStorage, ul: HTMLElement, makeLink: (
     }
 }
 
-// Handles the dialog to add a marker.
-// onSelect is called when a new marker is chosen.
-class AddMarkerDialog {
-    private _dialog: HTMLDialogElement;
-    onSelect = (cfg: MarkerIcon) => {};
+// Handles the marker selectio and makes them draggable.
+// The drop is implemented at the receiver side.
+class MarkerDragAndDrop {
+    constructor(makerContainer: HTMLElement) {
+        const src = makerContainer.dataset.src!;
+        const width = Number(makerContainer.dataset.markerWidth);
+        const height = Number(makerContainer.dataset.markerHeight);
+        const cols = Number(makerContainer.dataset.cols);
+        const rows = Number(makerContainer.dataset.rows);
 
-    constructor() {
-        this._dialog = document.getElementById('new_marker_dialog') as HTMLDialogElement;
+        for ( let j = 0 ; j < rows ; j++ ) {
+            for ( let i = 0 ; i < cols ; i++ ) {
+                const mm = document.createElement('div');
+                const x = i*width;
+                const y = j*height;
+                mm.style.width = width+'px';
+                mm.style.height = height+'px';
+                mm.style.backgroundImage = `url("${src}")`;
+                mm.style.backgroundPosition = `-${x}px -${y}px`;
 
-        const img = this._dialog.querySelector('img') as HTMLImageElement;
-        const w = + (img.dataset.width as string);
-        const h = + (img.dataset.height as string);
-
-        img.addEventListener('click', ev => {
-            const rect = img.getBoundingClientRect();
-            const x = ev.clientX - rect.left;
-            const y = ev.clientY - rect.top;
-
-            // NOTE: here is hardcoded the assumption that the markers
-            // are referenced with the same relative URL in both
-            // master and player pages.
-            const src = img.getAttribute('src') as string;
-
-            const config = {
-                width: w,
-                height: h,
-                bgX: Math.floor( x / w ) * w,
-                bgY: Math.floor( y / h ) * h,
-                image: src,
+                mm.dataset.makerSrc = src;
+                mm.style.display = 'inline-block';
+                mm.style.cursor = 'grab';
+                mm.draggable = true;
+                mm.addEventListener('dragstart', (event) => {
+                    const config = new MarkerIcon({
+                        width: width,
+                        height: height,
+                        bgX: x,
+                        bgY: y,
+                        image: src,
+                    });
+                    event.dataTransfer!.setData('text/marker', JSON.stringify(config));
+                    console.log('dragstart', event.dataTransfer?.getData('text/marker'));
+                });
+                //mm.addEventListener("dragend", (event) => {});
+                makerContainer.append(mm);
             }
-            this._dialog.close();
-            this.onSelect(config);
-        });
-    }
-
-    showModal() {
-        this._dialog.showModal();
+        }
     }
 }
 
@@ -179,7 +181,8 @@ class Pagination {
 // initMaster is the entrypoint called on page load.
 async function initMaster() {
     const storage = await MapStorage.init();
-    const painter = new Painter(document.getElementById('map_container') as HTMLDivElement);
+    const mapContainer = document.getElementById('map_container') as HTMLDivElement;
+    const painter = new Painter(mapContainer);
 
     const mapList = document.getElementById('map_list') as HTMLElement;
 
@@ -294,10 +297,7 @@ async function initMaster() {
     };
     pagination.forceCheck();
 
-    const addMarkerDialog  = new AddMarkerDialog();
-    addMarkerDialog.onSelect = (cfg) => painter.addMarker(cfg);
-
-    document.getElementById('add_marker')!.addEventListener('click', ()=> addMarkerDialog.showModal() );
+    const markerDranAndDrop = new MarkerDragAndDrop(document.querySelector('#makers-container') as HTMLElement)
 
     const newMapDialog = new NewMapDialog();
     newMapDialog.onAccept = async (name: string, img: Blob, color: string) : Promise<void> => {
