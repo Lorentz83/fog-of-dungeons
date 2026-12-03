@@ -36,19 +36,10 @@ async function waitForOpacity(element, expected) {
   await driver.wait(async () => (await element.getCssValue('opacity')) === expected, 10000)
 }
 
-// Clicks on "New map" until the dialog opens.
-// The page registers the click handler only after it has opened the local
-// storage, and there is no visible signal when it is ready, so a click done
-// right after the page load may be lost.
 async function openNewMapDialog() {
   const dialog = await driver.findElement(By.id('new_map_dialog'))
-  await driver.wait(async () => {
-    if (await dialog.getAttribute('open') === null) {
-      await driver.findElement(By.id('new_map_btn')).click()
-      await driver.sleep(200)
-    }
-    return await dialog.getAttribute('open') !== null
-  }, 10000, 'new map dialog did not open')
+  await driver.findElement(By.id('new_map_btn')).click()
+  await driver.wait(async () => (await dialog.getAttribute('open')) !== null, 10000, 'new map dialog did not open')
   return dialog
 }
 

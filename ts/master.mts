@@ -180,7 +180,9 @@ class Pagination {
 
 // initMaster is the entrypoint called on page load.
 async function initMaster() {
-    const storage = await MapStorage.init();
+    // Do not await it here, we want to register all the event handlers
+    // right away, otherwise early user interactions are lost.
+    const storagePromise = MapStorage.init();
     const mapContainer = document.getElementById('map_container') as HTMLDivElement;
     const painter = new Painter(mapContainer);
 
@@ -216,11 +218,12 @@ async function initMaster() {
             api.close();
             api = null;
         }
-        populateMapList(storage, mapList, (id: string) => pagination.makeEditMapLink(id));
+        storagePromise.then( storage => populateMapList(storage, mapList, (id: string) => pagination.makeEditMapLink(id)) );
         painter.reset();
     };
     pagination.onEdit = async (mapID: string, roomID: string) => {
         try {
+            const storage = await storagePromise;
             api = new MasterPeerConnection(roomID);
             api.onPlayersChange = (numPlayers) => {
                 playersNum.value = `${numPlayers}`;
@@ -301,6 +304,7 @@ async function initMaster() {
 
     const newMapDialog = new NewMapDialog();
     newMapDialog.onAccept = async (name: string, img: Blob, color: string) : Promise<void> => {
+        const storage = await storagePromise;
         painter.notifyDefogCallback = null;
         await painter.setMap(img);
         painter.fillFog(color);
