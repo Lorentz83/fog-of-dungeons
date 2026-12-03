@@ -5,14 +5,14 @@
 // then run:
 //   npm test
 //
-// BASE_URL can be set to test a different server (default http://localhost:8081/beta/).
+// BASE_URL can be set to test a different server (default http://localhost:8081/).
 // Set HEADFUL=1 to see the browser.
 
 const path = require('path')
 const { Builder, Browser, By, until } = require('selenium-webdriver')
 const chrome = require('selenium-webdriver/chrome')
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8081/beta/'
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8081/'
 const TEST_IMAGE = path.resolve(__dirname, 'tmpimg.jpg')
 
 let driver
