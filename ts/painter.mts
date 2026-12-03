@@ -5,10 +5,10 @@ import { PositionedMarker, MarkerIcon } from "./common.mjs"
 class LiveMarker {
     private _container: HTMLDivElement;
     private _target: HTMLDivElement | null;
-    private _config: PositionedMarker;
+    readonly config: PositionedMarker;
     
     constructor(container: HTMLDivElement, config: PositionedMarker) {
-        this._config = config;
+        this.config = config;
 
         this._container = container;
         this._target = document.createElement('div');
@@ -16,13 +16,13 @@ class LiveMarker {
         this._container.appendChild(this._target);
         
         this._target.style.position = 'absolute';
-        this._target.style.width = this._config.width + 'px';
-        this._target.style.height = this._config.height + 'px';
+        this._target.style.width = this.config.width + 'px';
+        this._target.style.height = this.config.height + 'px';
 
-        this._target.style.backgroundImage = `url('${this._config.image}')`;
-        this._target.style.backgroundPosition = `-${this._config.bgX}px -${this._config.bgY}px`;
+        this._target.style.backgroundImage = `url('${this.config.image}')`;
+        this._target.style.backgroundPosition = `-${this.config.bgX}px -${this.config.bgY}px`;
         
-        this._move(this._config.x, this._config.y);
+        this._move(this.config.x, this.config.y);
 
         this._target.classList.add('marker_in');
         const target = this._target;
@@ -33,19 +33,19 @@ class LiveMarker {
 
     toJSON(): PositionedMarker {
         // Deep copy, so old references don't hold new positions.
-        return JSON.parse(JSON.stringify(this._config));
+        return JSON.parse(JSON.stringify(this.config));
     }
 
     get id() {
-        return this._config.id;
+        return this.config.id;
     }
 
     private _move(x: number, y: number) {
         if ( this._target === null ) {
             return;
         }
-        this._config.x = x;
-        this._config.y = y;
+        this.config.x = x;
+        this.config.y = y;
         this._target.style.top = y + 'px';
         this._target.style.left = x + 'px';
     }
@@ -57,14 +57,14 @@ class LiveMarker {
     }
     
     private _outsideBoundaries(x:number, y:number) {
-        const left = - this._config.width;
+        const left = - this.config.width;
         const right = + getComputedStyle(this._container).getPropertyValue('width').slice(0,-2);
-        const top = - this._config.height;
+        const top = - this.config.height;
         const bottom = + getComputedStyle(this._container).getPropertyValue('height').slice(0,-2);
         return ( x < left || x > right || y < top || y > bottom );
     }
 
-    makeDraggable(onChange: (old: PositionedMarker, curr: LiveMarker) => void) {
+    makeDraggable(onChange: (old: PositionedMarker, curr: LiveMarker, final: boolean) => void) {
         if ( this._target === null ) {
             return;
         }
@@ -90,6 +90,7 @@ class LiveMarker {
             ev.preventDefault();
             const point = relativeCoordinates(this._container, ev.clientX, ev.clientY);
             this._move(point.x - held.x, point.y - held.y);
+            onChange(old, this, false);
         });
         this._target.addEventListener('pointerup', (ev)=>{
             // Pointerup doesn't have buttons.
@@ -102,7 +103,7 @@ class LiveMarker {
             if ( this._outsideBoundaries(x, y) ) {
                 this.delete();
             }
-            onChange(old, this);
+            onChange(old, this, true);
         });
     }
 
@@ -132,9 +133,19 @@ export class MarkerPlacer {
     // The parameter is the list of actives markers.
     onMarkerChange = (prev: PositionedMarker[], curr: PositionedMarker[]) => {};
     
+    private _makerDragged?: LiveMarker | null;
+
     constructor(container: HTMLDivElement) {
         this._container = container;
         this._container.style.overflow = 'hidden';
+
+        document.addEventListener('keydown', (ev)=>{
+            if ( this._makerDragged != null && ev.key == ' ') {
+                ev.preventDefault();
+                const cfg = this._makerDragged.config;
+                this.add(cfg, {x: cfg.x, y: cfg.y})
+            }
+        });
     }
 
     // reset deletes all the markers.
@@ -223,7 +234,14 @@ export class MarkerPlacer {
     }
 
     private _makeDraggable(m: LiveMarker) {
-        m.makeDraggable( (oldM, marker) => {
+        m.makeDraggable( (oldM, marker, final) => {
+            this._makerDragged = null;
+            if (!final) {
+                // TODO: it would be nice sending updates to the player every
+                // now and then even if it is not the final position.
+                this._makerDragged = marker;
+                return;
+            }
             const old = this.getList();
             if ( marker.isDeleted() ) {
                 this._markers.delete(marker.id);
