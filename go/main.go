@@ -30,17 +30,19 @@ var (
 	httpCache   = flag.Duration("http_cache", 30*time.Minute, "the HTTP max age for static files. Unused if --dev is set")
 	playerQueue = flag.Int("player_queue", 5, "how many messages are stored in a queue before we consider a player unresponsive")
 
-	webRTCConfig = flag.String("webrtc_config", `{"iceServers": [{"urls": "stun:stun.l.google.com:19302"}]}`, "ICE servers to use to negotiate webRTC connection, if disabled peers may connect only on the same network")
+	webRTCConfig = flag.String("webrtc_config", "", `JSON with the ICE servers to use to negotiate webRTC connection, e.g. {"iceServers": [{"urls": "stun:stun.l.google.com:19302"}]}. If empty, peers may connect only on the same network`)
 
-	basePath = flag.String("base_path", "/beta", "the base path of the URL to serve. Empty to serve on root")
+	basePath = flag.String("base_path", "", "the base path of the URL to serve, e.g. /beta. Empty to serve on root")
 )
 
 func main() {
 	flag.Parse()
 
 	var config protocol.RTCConfiguration
-	if err := json.Unmarshal([]byte(*webRTCConfig), &config); err != nil {
-		log.Fatalf("invalid --webrtc_config flag: %v", err)
+	if *webRTCConfig != "" {
+		if err := json.Unmarshal([]byte(*webRTCConfig), &config); err != nil {
+			log.Fatalf("invalid --webrtc_config flag: %v", err)
+		}
 	}
 	log.Printf("using webRTC config: %v", config)
 	api, err := api.NewSignaler("/api/", *expiration, config)

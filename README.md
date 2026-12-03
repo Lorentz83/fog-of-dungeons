@@ -30,6 +30,40 @@ Please note that if you want to share the map with the players you
 shuld use your IP address instead of localhost, and likely have the
 players connected to the same network.
 
+### Configuration
+
+By default the server serves the site on the root of the URL. To serve it
+under a different path (e.g. behind a reverse proxy) use `--base_path`,
+for example `--base_path=/beta` serves the site on `http://localhost:8080/beta/`.
+
+Players connect to the master directly using WebRTC. By default no ICE
+server is configured, so master and players can connect only if they are on
+the same network. To let them connect across different networks, pass the
+ICE servers to use with `--webrtc_config`. For example, to use the public
+STUN server provided by Google:
+
+```
+--webrtc_config='{"iceServers": [{"urls": "stun:stun.l.google.com:19302"}]}'
+```
+
+You can use any other STUN or TURN server, a TURN server is needed when a
+direct connection between the peers cannot be established (some strict
+firewalls or NATs).
+
+## Tests
+
+The end to end UI tests use Selenium and Jest, and need Node.js and a local
+Chrome. Start a dev server on port 8081 (Docker or Podman required), then
+run the tests from another terminal:
+
+```
+port=127.0.0.1:8081 ./docker-dev-server.sh
+npm install
+npm test
+```
+
+Set `BASE_URL` to test a different server and `HEADFUL=1` to see the browser.
+
 ## Known issues
 
 This project is the result of some fun cowboy codeing done during a vacation.
