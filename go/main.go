@@ -24,11 +24,10 @@ var (
 	//go:embed ui/*
 	uiFS embed.FS
 
-	dev         = flag.Bool("dev", false, "enable development mode by serving html files from filesystem")
-	listen      = flag.String("listen", "0.0.0.0:9837", "socket to listen for")
-	expiration  = flag.Duration("cache_expiration", 30*time.Minute, "after how much time of inactivity a game room is deleted")
-	httpCache   = flag.Duration("http_cache", 30*time.Minute, "the HTTP max age for static files. Unused if --dev is set")
-	playerQueue = flag.Int("player_queue", 5, "how many messages are stored in a queue before we consider a player unresponsive")
+	dev        = flag.Bool("dev", false, "enable development mode by serving html files from filesystem")
+	listen     = flag.String("listen", "0.0.0.0:9837", "socket to listen for")
+	expiration = flag.Duration("cache_expiration", 30*time.Minute, "after how much time of inactivity a game room is deleted")
+	httpCache  = flag.Duration("http_cache", 30*time.Minute, "the HTTP max age for static files. Unused if --dev is set")
 
 	webRTCConfig = flag.String("webrtc_config", "", `JSON with the ICE servers to use to negotiate webRTC connection, e.g. {"iceServers": [{"urls": "stun:stun.l.google.com:19302"}]}. If empty, peers may connect only on the same network`)
 
