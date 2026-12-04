@@ -341,6 +341,11 @@ async function initMaster() {
         painter.cursorSize = +(ev.target as HTMLInputElement).value;
     });
 
+    const paintFog = document.getElementById('paint_fog') as HTMLInputElement;
+    paintFog.addEventListener('change', (ev) => {
+        painter.paintFogMode = (ev.target as HTMLInputElement).checked;
+    });
+
     document.getElementById('undo')!.addEventListener('click', (ev) => painter.undo() );
     document.getElementById('reset_fog')!.addEventListener('click', (ev) => painter.resetFog() );
     document.getElementById('clear_markers')!.addEventListener('click', (ev) => painter.clearMarkers() );

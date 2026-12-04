@@ -385,6 +385,19 @@ class CustomCanvas {
         ctx.fill();
     }
 
+    // brush paints a blurred circle of the given color, the opposite of eraser.
+    brush(x: number, y: number, color: string, cfg: {cursorSize: number, blurMultiplier: number}) {
+        const blurRadius = cfg.cursorSize * cfg.blurMultiplier;
+        const ctx = this.element.getContext('2d')!;
+        ctx.beginPath();
+        ctx.globalCompositeOperation = `source-over`;
+        ctx.filter = `blur(${blurRadius}px)`;
+        ctx.fillStyle = color;
+        ctx.arc(x, y, cfg.cursorSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.filter = 'none';
+    }
+
     exportBlob(type?: string | undefined, quality?: any): Promise<Blob> {
         return new Promise<Blob>( (resolve, reject) => {
             this.element.toBlob( (blob) => resolve(blob!) , type, quality);
@@ -459,6 +472,10 @@ export class Painter {
     notifyDefogDelayMs = 500;
     maxUndo = 40;
     minSpanSaveUndoMS = 1000;
+
+    // paintFogMode makes the brush add fog instead of erasing it.
+    paintFogMode = false;
+    private _fogPaintColor: string | null = null;
     
     get cursorSize() {
         return this._cursor.size;
@@ -550,7 +567,7 @@ export class Painter {
             this._cursor.move(point.x, point.y);
             if (ev.buttons != 1)
                 return;
-            this.defog(point.x, point.y);
+            this.brush(point.x, point.y);
         });
         this._canvasFog.element.addEventListener('mousedown', (ev)=>{
             // Doesn't work on touch by design, so we can detect pinch zoom.
@@ -560,7 +577,7 @@ export class Painter {
                 return;
             const point = relativeCoordinates(ev.currentTarget as HTMLElement, ev.clientX, ev.clientY);
             this._saveFogUndo();
-            this.defog(point.x, point.y);
+            this.brush(point.x, point.y);
         });
         this._canvasFog.element.addEventListener('mouseleave', (ev)=>  this._cursor.clear() );
     }
@@ -580,6 +597,7 @@ export class Painter {
     reset() {
         const w = 200;
         const h = 200;
+        this._fogPaintColor = null;
         this._canvasBase.resize(w, h);
         this._canvasFog.resize(w, h);
         this._cursor.resize(w, h);
@@ -590,6 +608,7 @@ export class Painter {
     }
     
     setFog(img: string | Blob): Promise<void> {
+        this._fogPaintColor = null;
         return this._canvasFog.setImage(img, {alpha: true});
     }
     
@@ -604,6 +623,7 @@ export class Painter {
     }
 
     fillFog(color: string) {
+        this._fogPaintColor = color;
         this._canvasFog.fill(color);
     }
 
@@ -642,6 +662,31 @@ export class Painter {
     defog(x: number, y: number) {
         this._canvasFog.eraser(x, y, {cursorSize: this.cursorSize, blurMultiplier: this.blurMultiplier});
         this._notifyDefog();
+    }
+
+    // paint adds fog on the map.
+    paint(x: number, y: number) {
+        this._canvasFog.brush(x, y, this._paintColor(), {cursorSize: this.cursorSize, blurMultiplier: this.blurMultiplier});
+        this._notifyDefog();
+    }
+
+    // brush paints or erases the fog depending on paintFogMode.
+    brush(x: number, y: number) {
+        if ( this.paintFogMode ) {
+            this.paint(x, y);
+        } else {
+            this.defog(x, y);
+        }
+    }
+
+    // _paintColor returns the color to use when painting fog back.
+    // It is sampled from the current fog (with a fallback) and cached until
+    // the fog is replaced.
+    private _paintColor(): string {
+        if ( this._fogPaintColor === null ) {
+            this._fogPaintColor = this._fogColor('#aaaaaa');
+        }
+        return this._fogPaintColor;
     }
 
     async undo() {
