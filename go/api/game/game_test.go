@@ -172,24 +172,47 @@ func TestRoomTimeout(t *testing.T) {
 
 	ms.Leave()
 
-	if ps1.room.master != nil {
+	if hasMaster(ps1.room) {
 		t.Error("master should be nil")
 	}
-	if n := len(ps1.room.players); n != 1 {
+	if n := playerCount(ps1.room); n != 1 {
 		t.Errorf("got %v player, want 1", n)
 	}
-	if n := len(p.rooms); n != 1 {
+	if n := roomCount(p); n != 1 {
 		t.Errorf("got %v rooms, want 1", n)
 	}
 
 	time.Sleep(timeout + 100*time.Millisecond)
 
-	if n := len(ps1.room.players); n != 0 {
+	if n := playerCount(ps1.room); n != 0 {
 		t.Errorf("got %v player, want 0", n)
 	}
-	if n := len(p.rooms); n != 0 {
+	if n := roomCount(p); n != 0 {
 		t.Errorf("got %v rooms, want 0", n)
 	}
+}
+
+// The following helpers read the internal state of Place and room under the
+// proper lock. Tests must use them instead of accessing the fields directly:
+// the room deletion timer runs in a separate goroutine and would otherwise
+// race with the test (caught by go test -race).
+
+func roomCount(p *Place) int {
+	p.m.RLock()
+	defer p.m.RUnlock()
+	return len(p.rooms)
+}
+
+func playerCount(r *room) int {
+	r.m.RLock()
+	defer r.m.RUnlock()
+	return len(r.players)
+}
+
+func hasMaster(r *room) bool {
+	r.m.RLock()
+	defer r.m.RUnlock()
+	return r.master != nil
 }
 
 func mustReadMessage(t *testing.T, ctx context.Context, c *websocket.Conn) protocol.Negotiation {
