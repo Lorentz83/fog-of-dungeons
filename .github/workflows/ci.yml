@@ -5,7 +5,8 @@
 #  - e2e:    Selenium UI tests against a locally built server.
 #  - docker: build the production container image, and push it to the
 #            GitHub Container Registry (ghcr.io/<owner>/fog-of-dungeons,
-#            tagged latest and git-<sha>) on pushes to the default branch.
+#            tagged latest and git-<sha>) on pushes to the default branch,
+#            only after the go and e2e jobs passed.
 #
 # The go:embed directive in main.go requires the typescript output to exist,
 # therefore both go and e2e compile the typescript before touching Go.
@@ -98,6 +99,8 @@ jobs:
 
   docker:
     name: Docker image build
+    # The image is published only if all the other jobs pass.
+    needs: [go, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read
