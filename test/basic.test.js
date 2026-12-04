@@ -100,6 +100,25 @@ async function markerCount() {
     `return [...document.querySelectorAll('#map_container .marker')].filter(m => m.isConnected).length`)
 }
 
+// Selects the given map in the sidebar map switcher.
+async function switchMap(title) {
+  await driver.wait(async () => await driver.executeScript(`
+    const sel = document.getElementById('map_selector');
+    const opt = [...sel.options].find(o => o.innerText === arguments[0]);
+    if (!opt) return false;
+    if (sel.value !== opt.value) {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    return true;`, title), 10000, `map "${title}" not found in the selector`)
+}
+
+// Returns the room parameter of the current URL.
+async function currentRoom() {
+  const url = await driver.getCurrentUrl()
+  return new URL(url).hash.match(/[?&]room=([^&]+)/)?.[1]
+}
+
 test('Test new map dialog display', async () => {
   const dialog = await driver.findElement(By.id('new_map_dialog'))
   expect(await dialog.getCssValue('opacity')).toBe('0')
@@ -168,4 +187,41 @@ test('Clear all markers removes the markers and is undoable', async () => {
   // Undo restores the markers.
   await driver.findElement(By.id('undo')).click()
   await driver.wait(async () => (await markerCount()) === 2, 10000, 'undo did not restore the markers')
+})
+
+test('Map switcher swaps maps preserving their state and the room', async () => {
+  await createMap('switchable A')
+
+  // Customize map A: defog a spot and drop a marker.
+  await defogSpot(50, 50)
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 0, 10000, 'defog did not happen')
+  await dropMarker(80, 90)
+  await driver.wait(async () => (await markerCount()) === 1, 10000, 'marker was not added')
+  // Give the debounced fog save (500ms) time to commit.
+  await driver.sleep(1000)
+
+  // Go back to the landing page and create map B (same browser, same storage).
+  await driver.navigate().back()
+  await driver.navigate().back()
+  await driver.wait(async () => !(await driver.getCurrentUrl()).includes('#map='), 10000)
+  await createMap('switchable B')
+  const room = await currentRoom()
+  expect(room).toBeTruthy()
+
+  // Map B is fully fogged and has no markers.
+  expect((await fogPixel(50, 50))[3]).toBe(255)
+  expect(await markerCount()).toBe(0)
+
+  // Swap to map A from the sidebar: its state is restored and the room
+  // (hence the connected players) is preserved.
+  await switchMap('switchable A')
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 0, 10000, 'map A fog was not restored')
+  await driver.wait(async () => (await markerCount()) === 1, 10000, 'map A markers were not restored')
+  expect(await currentRoom()).toBe(room)
+
+  // Swap back to map B: its state is untouched too.
+  await switchMap('switchable B')
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 255, 10000, 'map B fog was not restored')
+  await driver.wait(async () => (await markerCount()) === 0, 10000, 'map B markers were not restored')
+  expect(await currentRoom()).toBe(room)
 })

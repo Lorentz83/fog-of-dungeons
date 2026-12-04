@@ -36,6 +36,19 @@ async function populateMapList(storage: MapStorage, ul: HTMLElement, makeLink: (
     }
 }
 
+// populateMapSelector fills the map switcher dropdown in the edit page
+// sidebar. The map identified by currentID is preselected.
+async function populateMapSelector(storage: MapStorage, select: HTMLSelectElement, currentID: string) {
+    select.innerHTML = '';
+    for ( let m of await storage.allMaps() ) {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.innerText = m.title;
+        opt.selected = m.id === currentID;
+        select.appendChild(opt);
+    }
+}
+
 // Handles the marker selectio and makes them draggable.
 // The drop is implemented at the receiver side.
 class MarkerDragAndDrop {
@@ -147,8 +160,13 @@ class Pagination {
         });
     }
 
+    // navigateEditMap moves to the edit page of the given map.
+    // The other parameters in the hash (e.g. the room) are preserved, so that
+    // swapping map from the edit page keeps the connected players in the same room.
     navigateEditMap(id: string) {
-        window.location.hash = this.makeEditMapLink(id);
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        params.set('map', id);
+        window.location.hash = '#' + params.toString();
     }
 
     makeEditMapLink(id: string) {
@@ -187,6 +205,7 @@ async function initMaster() {
     const painter = new Painter(mapContainer);
 
     const mapList = document.getElementById('map_list') as HTMLElement;
+    const mapSelector = document.getElementById('map_selector') as HTMLSelectElement;
 
     const playerLink = document.getElementById('player_link') as HTMLInputElement;
     const playerLinkShare = document.getElementById('player_link_share') as HTMLButtonElement;
@@ -211,53 +230,83 @@ async function initMaster() {
         }
     });
 
-    let api: MasterPeerConnection | null;
+    let api: MasterPeerConnection | null = null;
+    // apiRoom is the room the current api is connected to, or null if it is
+    // not connected (yet). It allows to reuse the connection when only the
+    // map changes, so that the players are not disconnected on a map swap.
+    let apiRoom: string | null = null;
+    // editSession is incremented on every navigation to the edit page.
+    // A load is aborted if a newer navigation happened in the meantime.
+    let editSession = 0;
     const pagination = new Pagination();
     pagination.onLanding = () => {
+        // Flush any pending fog change, so the last strokes are saved and
+        // sent to the players before the connection is closed.
+        painter.flushDefog();
+        painter.notifyDefogCallback = null;
+        painter.onMarkerChange = (mm: PositionedMarker[]) => {};
         if (api) {
             api.close();
             api = null;
+            apiRoom = null;
         }
         storagePromise.then( storage => populateMapList(storage, mapList, (id: string) => pagination.makeEditMapLink(id)) );
         painter.reset();
     };
     pagination.onEdit = async (mapID: string, roomID: string) => {
+        const session = ++editSession;
         try {
             const storage = await storagePromise;
-            api = new MasterPeerConnection(roomID);
-            api.onPlayersChange = (numPlayers) => {
-                playersNum.value = `${numPlayers}`;
-            };
-            api.onPlayerMessage = (playerID:string, msg:any) => {
-                switch( msg.type ){
-                    case 'pointer':
-                        painter.point(msg.x, msg.y);
-                        api?.sendMessage({content: 'pointer', data: {x: msg.x, y: msg.y}});
-                    default:
-                        console.log(`unknown message ${msg.type} from ${playerID}`);
+            await populateMapSelector(storage, mapSelector, mapID);
+
+            // If the room is unchanged (e.g. we are just swapping the map),
+            // the existing connection is reused.
+            if ( api === null || (roomID != '' && apiRoom != roomID) ) {
+                api?.close();
+                api = new MasterPeerConnection(roomID);
+                apiRoom = null;
+                api.onPlayersChange = (numPlayers) => {
+                    playersNum.value = `${numPlayers}`;
+                };
+                api.onPlayerMessage = (playerID:string, msg:any) => {
+                    switch( msg.type ){
+                        case 'pointer':
+                            painter.point(msg.x, msg.y);
+                            api?.sendMessage({content: 'pointer', data: {x: msg.x, y: msg.y}});
+                        default:
+                            console.log(`unknown message ${msg.type} from ${playerID}`);
+                    }
                 }
+                api.onConnectionChange = (room) => {
+                    apiRoom = (room === false) ? null : room;
+                    if ( room === false ) {
+                        disconnectedChip.style.visibility = 'visible';
+                        serverStatus.value = 'disconnected';
+                        playerLink.value = '';
+
+                    } else {
+                        disconnectedChip.style.visibility = 'hidden';
+                        serverStatus.value = `Room: ${room}`;
+
+                        const a = document.createElement('a')
+                        a.href = `./player.html${window.location.search}#id=${room}`;
+                        playerLink.value = a.href; // The browser creates the full URL for us.
+                        a.remove();
+
+                        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+                        hashParams.set('room', room);
+
+                        window.location.hash = '#' + hashParams.toString();
+                    }
+                };
             }
-            api.onConnectionChange = (room) => {
-                if ( room === false ) {
-                    disconnectedChip.style.visibility = 'visible';
-                    serverStatus.value = 'disconnected';
-                    playerLink.value = '';
 
-                } else {
-                    disconnectedChip.style.visibility = 'hidden';
-                    serverStatus.value = `Room: ${room}`;
-                    
-                    const a = document.createElement('a')
-                    a.href = `./player.html${window.location.search}#id=${room}`;
-                    playerLink.value = a.href; // The browser creates the full URL for us.
-                    a.remove();
-
-                    const hashParams = new URLSearchParams(window.location.hash.substring(1));
-                    hashParams.set('room', room);
-
-                    window.location.hash = '#' + hashParams.toString();
-                }
-            };
+            // Flush any pending fog change of the previous map and detach the
+            // callbacks, so nothing can be persisted against the wrong map
+            // while the new one is loading.
+            painter.flushDefog();
+            painter.notifyDefogCallback = null;
+            painter.onMarkerChange = (mm: PositionedMarker[]) => {};
             const onDefog = async() => {
                 try {
                     painter.saveFog()
@@ -280,12 +329,21 @@ async function initMaster() {
             }
 
             const map = await storage.getMap(mapID);
+            if ( session != editSession ) {
+                return; // A newer navigation superseded this load.
+            }
 
             await painter.setMap(map.base);
+            if ( session != editSession ) {
+                return; // A newer navigation superseded this load.
+            }
             // after the base map is set we can load the rest.
             painter.loadMarkers(map.markers, true);
             api!.sendMarkers(map.markers);
             await painter.setFog(map.fog);
+            if ( session != editSession ) {
+                return; // A newer navigation superseded this load.
+            }
             // Once the fog is set we can send the map to the players.
             painter.notifyDefogCallback = onDefog;
             painter.onMarkerChange = onMarkerChange;
@@ -327,6 +385,10 @@ async function initMaster() {
 
     document.getElementById('new_map_btn')!.addEventListener('click', () => {
         newMapDialog.showModal();
+    });
+
+    mapSelector.addEventListener('change', (ev) => {
+        pagination.navigateEditMap(mapSelector.value);
     });
 
     const fogOpacity = document.getElementById('fog_opacity') as HTMLInputElement;
