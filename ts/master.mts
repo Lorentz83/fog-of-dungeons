@@ -342,6 +342,8 @@ async function initMaster() {
     });
 
     document.getElementById('undo')!.addEventListener('click', (ev) => painter.undo() );
+    document.getElementById('reset_fog')!.addEventListener('click', (ev) => painter.resetFog() );
+    document.getElementById('clear_markers')!.addEventListener('click', (ev) => painter.clearMarkers() );
     window.addEventListener('keydown', (ev) => {
         if (ev.ctrlKey && ev.key == 'z') {
             painter.undo();

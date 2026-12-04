@@ -368,6 +368,7 @@ class CustomCanvas {
 
     fill(color: string) {
         const ctx = this.element.getContext('2d')!;
+        ctx.reset(); // The ctx may still be set to erase by a previous defog.
         ctx.fillStyle = color;
         ctx.clearRect(0, 0, this.element.width, this.element.height);
         ctx.rect(0, 0, this.element.width, this.element.height);
@@ -418,6 +419,10 @@ class CustomCanvas {
 
                     const ctx = this.element.getContext('2d', { alpha: config.alpha === true })!;
                     ctx.reset(); // defog sets the ctx to delete.
+                    // The canvas must be cleared: drawing an image with
+                    // transparent pixels (e.g. the fog) over the previous
+                    // content would keep the old pixels visible.
+                    ctx.clearRect(0, 0, this.element.width, this.element.height);
                     ctx.drawImage(ri, 0, 0, w, h);
                     resolve();
                 } catch(e) {
@@ -600,6 +605,38 @@ export class Painter {
 
     fillFog(color: string) {
         this._canvasFog.fill(color);
+    }
+
+    // resetFog re-covers the whole map with fog.
+    // The fog color is sampled from the current (possibly partially erased)
+    // fog, with a fallback for when no opaque pixel is left.
+    resetFog(fallbackColor: string = '#aaaaaa') {
+        this._saveUndo(this._canvasFog.element.toDataURL());
+        this.fillFog(this._fogColor(fallbackColor));
+        this._notifyDefog();
+    }
+
+    // clearMarkers removes all the markers from the map.
+    clearMarkers() {
+        const old = this._markerPlacer.getList();
+        if ( old.length == 0 ) {
+            return;
+        }
+        this._saveUndo(old);
+        this._markerPlacer.load([], true);
+        this.onMarkerChange(this._markerPlacer.getList());
+    }
+
+    // _fogColor returns the color of the fog, so that resetFog can restore it.
+    private _fogColor(fallback: string): string {
+        const canvas = this._canvasFog.element;
+        const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+        for ( let i = 0 ; i < data.length ; i += 4 ) {
+            if ( data[i + 3] != 0 ) {
+                return `rgb(${data[i]}, ${data[i + 1]}, ${data[i + 2]})`;
+            }
+        }
+        return fallback;
     }
 
     defog(x: number, y: number) {
