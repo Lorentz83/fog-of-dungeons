@@ -681,6 +681,20 @@ export class Painter {
         }
     }
     
+    // flushDefog immediately runs the pending defog notification, if any,
+    // bypassing the debounce delay. To be called before leaving the map
+    // (e.g. to swap to another one) so that the last strokes are not lost.
+    flushDefog() {
+        if ( this._notifyDefogTimer === undefined ) {
+            return;
+        }
+        clearTimeout(this._notifyDefogTimer);
+        this._notifyDefogTimer = undefined;
+        if ( this.notifyDefogCallback !== null ) {
+            this.notifyDefogCallback();
+        }
+    }
+
     private _notifyDefog() {
         if ( this.notifyDefogCallback === null ) {
             return;
