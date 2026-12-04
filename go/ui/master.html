@@ -64,8 +64,11 @@
                 <label title="Only affects master's view">
                     Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
                 </label>
-                <label title="Change the ereaser size">
-                    Defog size: <input id="defog_size" min="5" max="100" value="30" type="range"/>
+                <label title="Change the brush size">
+                    Brush size: <input id="defog_size" min="5" max="100" value="30" type="range"/>
+                </label>
+                <label title="Paint fog back on the map instead of erasing it">
+                    Paint fog: <input type="checkbox" id="paint_fog" autocomplete="off"/>
                 </label>
                 <button id="undo" title="Undoe the last action (ctrl + z)">Undo</button>
                 <button id="reset_fog" title="Re-cover the whole map with fog">Reset fog</button>
