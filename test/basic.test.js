@@ -43,6 +43,63 @@ async function openNewMapDialog() {
   return dialog
 }
 
+// Creates a map and waits until the edit page is ready (map loaded and room joined).
+async function createMap(name) {
+  const dialog = await openNewMapDialog()
+  await waitForOpacity(dialog, '1')
+
+  await driver.findElement(By.css('#new_map_dialog input[name="map_name"]')).sendKeys(name)
+  await driver.findElement(By.name('map_file')).sendKeys(TEST_IMAGE)
+  await driver.findElement(By.css('#new_map_dialog form button[value="submit"]')).click()
+
+  await driver.wait(until.urlContains('#map='), 10000)
+  // The page adds the room to the hash once connected, which creates another history entry.
+  await driver.wait(until.urlContains('&room='), 10000)
+  await driver.wait(
+    async () => (await driver.findElements(By.css('#map_container canvas'))).length >= 2,
+    10000,
+    'map canvases did not appear',
+  )
+}
+
+// Simulates a defog stroke on the given point of the map (the native way,
+// mouse events, cannot be trusted cross-platform in headless mode).
+async function defogSpot(x, y) {
+  await driver.executeScript(`
+    const c = document.querySelectorAll('#map_container canvas')[1];
+    const r = c.getBoundingClientRect();
+    const opts = {bubbles: true, cancelable: true, buttons: 1, pointerId: 1,
+                  clientX: r.left + arguments[0], clientY: r.top + arguments[1]};
+    c.dispatchEvent(new PointerEvent('mousedown', opts));
+    c.dispatchEvent(new PointerEvent('pointermove', opts));`, x, y)
+}
+
+// Simulates dropping a marker from the palette on the map (selenium cannot
+// perform native HTML5 drag and drop).
+async function dropMarker(x, y) {
+  await driver.executeScript(`
+    const dt = new DataTransfer();
+    dt.setData('text/marker', JSON.stringify({width: 34, height: 34, bgX: 0, bgY: 0, image: 'markers.png'}));
+    const mc = document.getElementById('map_container');
+    const r = mc.getBoundingClientRect();
+    mc.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt,
+                                            clientX: r.left + arguments[0], clientY: r.top + arguments[1]}));`, x, y)
+}
+
+// Returns the [r, g, b, a] of a pixel of the fog canvas.
+async function fogPixel(x, y) {
+  return driver.executeScript(`
+    const c = document.querySelectorAll('#map_container canvas')[1];
+    const d = c.getContext('2d').getImageData(arguments[0], arguments[1], 1, 1).data;
+    return [d[0], d[1], d[2], d[3]];`, x, y)
+}
+
+// Returns the number of markers currently on the map.
+async function markerCount() {
+  return driver.executeScript(
+    `return [...document.querySelectorAll('#map_container .marker')].filter(m => m.isConnected).length`)
+}
+
 test('Test new map dialog display', async () => {
   const dialog = await driver.findElement(By.id('new_map_dialog'))
   expect(await dialog.getCssValue('opacity')).toBe('0')
@@ -61,17 +118,7 @@ test('Initial map list is empty', async () => {
 test('Map list correctly populated', async () => {
   expect((await driver.findElements(By.css('#map_list li'))).length).toBe(0)
 
-  const dialog = await openNewMapDialog()
-  await waitForOpacity(dialog, '1')
-
-  await driver.findElement(By.css('#new_map_dialog input[name="map_name"]')).sendKeys('foobar')
-  await driver.findElement(By.name('map_file')).sendKeys(TEST_IMAGE)
-  await driver.findElement(By.css('#new_map_dialog form button[value="submit"]')).click()
-
-  // Once the map is saved the page moves to the edit view.
-  await driver.wait(until.urlContains('#map='), 10000)
-  // The page adds the room to the hash once connected, which creates another history entry.
-  await driver.wait(until.urlContains('&room='), 10000)
+  await createMap('foobar')
 
   // Go back to the landing page (one step for the room, one for the map).
   await driver.navigate().back()
@@ -81,4 +128,44 @@ test('Map list correctly populated', async () => {
 
   const link = await driver.findElement(By.css('#map_list li a'))
   expect(await link.getText()).toBe('foobar')
+})
+
+test('Reset fog re-covers the map and is undoable', async () => {
+  await createMap('fog test')
+
+  // A freshly created map is fully covered by opaque fog.
+  expect((await fogPixel(50, 50))[3]).toBe(255)
+
+  await defogSpot(50, 50)
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 0, 10000, 'defog did not happen')
+
+  await driver.findElement(By.id('reset_fog')).click()
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 255, 10000, 'reset fog did not re-cover the map')
+
+  // The fog must be restored in its original color, not in a default one.
+  const [r, g, b] = await fogPixel(50, 50)
+  expect([r, g, b]).toEqual(await (async () => {
+    const corner = await fogPixel(5, 5) // never defogged, so still the original color
+    return [corner[0], corner[1], corner[2]]
+  })())
+
+  // Undo restores the defogged state.
+  await driver.findElement(By.id('undo')).click()
+  await driver.wait(async () => (await fogPixel(50, 50))[3] === 0, 10000, 'undo did not restore the defogged fog')
+})
+
+test('Clear all markers removes the markers and is undoable', async () => {
+  await createMap('markers test')
+
+  await dropMarker(80, 90)
+  await dropMarker(150, 160)
+  await driver.wait(async () => (await markerCount()) === 2, 10000, 'markers were not added')
+
+  await driver.findElement(By.id('clear_markers')).click()
+  // The markers fade out with a CSS transition before being removed.
+  await driver.wait(async () => (await markerCount()) === 0, 10000, 'markers were not cleared')
+
+  // Undo restores the markers.
+  await driver.findElement(By.id('undo')).click()
+  await driver.wait(async () => (await markerCount()) === 2, 10000, 'undo did not restore the markers')
 })
