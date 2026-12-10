@@ -3,7 +3,10 @@
 # Three jobs, all independent and run in parallel:
 #  - go:     vet and unit tests (with the race detector).
 #  - e2e:    Selenium UI tests against a locally built server.
-#  - docker: build the production container image.
+#  - docker: build the production container image, and push it to the
+#            GitHub Container Registry (ghcr.io/<owner>/fog-of-dungeons,
+#            tagged latest and git-<sha>) on pushes to the default branch,
+#            only after the go and e2e jobs passed.
 #
 # The go:embed directive in main.go requires the typescript output to exist,
 # therefore both go and e2e compile the typescript before touching Go.
@@ -96,9 +99,42 @@ jobs:
 
   docker:
     name: Docker image build
+    # The image is published only if all the other jobs pass.
+    needs: [go, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v5
 
+      # The image name follows the owner of the repository running the
+      # workflow, so the same file publishes to the right namespace
+      # (ghcr.io/<owner>/fog-of-dungeons) both from forks and upstream.
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/fog-of-dungeons
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=git-
+
+      # Login is skipped on pull requests: fork PRs run with a read-only
+      # GITHUB_TOKEN, and they only build the image without pushing anyway.
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Push only on pushes to the default branch, build only on PRs.
       - name: Build image
-        run: docker build -t fog-of-dungeons:ci .
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
