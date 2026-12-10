@@ -50,6 +50,14 @@ You can use any other STUN or TURN server, a TURN server is needed when a
 direct connection between the peers cannot be established (some strict
 firewalls or NATs).
 
+### Using podman or docker
+
+You run the latest public image with
+
+```
+podman run -p 9837:9837 ghcr.io/lorentz83/fog-of-dungeons:latest fog-of-dungeons 
+```
+
 ## Tests
 
 The end to end UI tests use Selenium and Jest, and need Node.js and a local
@@ -85,9 +93,8 @@ Not in any specific order:
 
 - Document command line flags.
 - Wire extra command line flags in Docker image.
-- Add tests.
+- Add more tests.
 - Document the protocol between client and server.
-- Publish the docker image on some public repository.
 - Improve UX.
   - When the player enters in fullscreen, the map should rotate to match
     the display orientation.
@@ -96,9 +103,8 @@ Not in any specific order:
     discover or use.
 - Add privacy policy page and links to github project.
 - Add the license header in the files.
-- Migrate from client-server protocol to p2p using websockets.
 - Consider if hosting a public instance.
   - Check resource requirements.
   - Get some better ideas of scalability.
   - Consider how to protect from abuses.
-  - More likely to happen after switching to p2p protocol.
+
