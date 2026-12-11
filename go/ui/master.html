@@ -60,6 +60,12 @@
           <div id="side_bar">
               <a href="#">Back to home page</a>
               <fieldset>
+                <legend>Map</legend>
+                <label title="Swap to another map, its fog and markers are preserved">
+                  Current map: <select id="map_selector"></select>
+                </label>
+              </fieldset>
+              <fieldset>
                 <legend>Map edit</legend>
                 <label title="Only affects master's view">
                     Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
