@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
-        <title>Fog of Dungeons Beta</title>
+        <title>Fog of Dungeons</title>
         <link rel="icon" href="favicon.png" />
         <script type="module" src="js/player.mjs"></script>
         <link href="shared.css" rel="stylesheet" />
@@ -10,12 +10,14 @@
         <meta name="viewport" content="minimum-scale=0.1, user-scalable=yes, height=device-height" />
     </head>
     <body class="page">
-      <header><h1>Fog of Dungeons</h1></header>
-      <div>
+      <header>
+        <h1>Fog of Dungeons</h1>
+      </header>
+      <main class="player_main">
         <div id="controls">
-          <span id="status"></span>
-          <button id="fullscreen_btn">Fullscreen</button>
-          <p>Double click on the map to send your position.</p>
+          <span id="status">disconnected</span>
+          <button id="fullscreen_btn" class="primary">Fullscreen</button>
+          <span class="hint">Double click on the map to send your position.</span>
         </div>
         <div id="fullscreen_area">
           <div id="zoomable">
@@ -24,7 +26,7 @@
             </div>
           </div>
         </div>
-      </div>
+      </main>
       <footer>
         <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
       </footer>

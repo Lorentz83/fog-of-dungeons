@@ -169,3 +169,26 @@ test('Clear all markers removes the markers and is undoable', async () => {
   await driver.findElement(By.id('undo')).click()
   await driver.wait(async () => (await markerCount()) === 2, 10000, 'undo did not restore the markers')
 })
+
+test('Theme selector changes theme and persists to localStorage', async () => {
+  await createMap('theme test')
+
+  const themeSelect = await driver.findElement(By.id('theme_select'))
+  expect(await themeSelect.getAttribute('value')).toBe('violet')
+
+  // Change theme to ember
+  await themeSelect.findElement(By.css('option[value="ember"]')).click()
+  expect(await driver.executeScript('return document.documentElement.dataset.theme')).toBe('ember')
+  expect(await driver.executeScript('return localStorage.getItem("fod_theme")')).toBe('ember')
+
+  // Change theme to forest
+  await themeSelect.findElement(By.css('option[value="forest"]')).click()
+  expect(await driver.executeScript('return document.documentElement.dataset.theme')).toBe('forest')
+  expect(await driver.executeScript('return localStorage.getItem("fod_theme")')).toBe('forest')
+
+  // Reload page to ensure it persists on startup
+  await driver.navigate().refresh()
+  await driver.wait(until.elementLocated(By.id('theme_select')), 10000)
+  expect(await driver.executeScript('return document.documentElement.dataset.theme')).toBe('forest')
+  expect(await (await driver.findElement(By.id('theme_select'))).getAttribute('value')).toBe('forest')
+})

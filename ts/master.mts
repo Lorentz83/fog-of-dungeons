@@ -2,7 +2,7 @@
 // This file is the glue between master.html and the rest of typescript.
  
 import { MasterPeerConnection } from "./api.mjs"
-import { PositionedMarker, MarkerIcon, KeepAwake, SnackBar} from "./common.mjs"
+import { PositionedMarker, MarkerIcon, KeepAwake, SnackBar, initTheme} from "./common.mjs"
 import { MapStorage, StoredMap } from "./storage.mjs"
 import { Painter } from "./painter.mjs"
 
@@ -180,6 +180,8 @@ class Pagination {
 
 // initMaster is the entrypoint called on page load.
 async function initMaster() {
+    initTheme(document.getElementById('theme_select') as HTMLSelectElement);
+
     // Do not await it here, we want to register all the event handlers
     // right away, otherwise early user interactions are lost.
     const storagePromise = MapStorage.init();
