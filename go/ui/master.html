@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
-        <title>Fog of Dungeons Beta</title>
+        <title>Fog of Dungeons</title>
         <link rel="icon" href="favicon.png" />
 
         <script type="module" src="js/master.mjs"></script>
@@ -15,44 +15,52 @@
         <header>
           <h1>Fog of Dungeons</h1>
         </header>
-        <div class="map_organizer">
-          <p>
-            Fog of Doungeons is the implementation of a <a href="https://en.wikipedia.org/wiki/Fog_of_war">fog of war</a>
-            for tabletop role-playing game like Dungeons &amp; Dragons.
-            <br/>
-            The game master can share a map which is initially covered by a thick layer
-            of fog and, while the game unroll, slowly clear the explored portions of the map.
-          </p>
-          <p>
-            Maps are stored on your device.<br/>
-            Create a new map, open it and use the "player link" button to share
-            it with the other players.
-          </p>
-          <button id="new_map_btn">New map</button>
+        <main class="landing_wrap">
+          <div class="intro">
+            <p>
+              A <a href="https://en.wikipedia.org/wiki/Fog_of_war">fog of war</a>
+              for tabletop role-playing games like Dungeons &amp; Dragons.
+              Share a map covered by a thick layer of fog and clear the explored
+              portions as the game unrolls.
+            </p>
+            <p>
+              Maps are stored on your device. Create a new map, open it and use
+              the share button to send the player link to your players.
+            </p>
+          </div>
+          <div class="maps_header">
+            <h2>Your maps</h2>
+            <button id="new_map_btn" class="primary">New map</button>
+          </div>
           <ul id="map_list">
           </ul>
-        </div>
+        </main>
         <footer>
           <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
         </footer>
       </div>
       <dialog id="new_map_dialog">
+        <h2>New map</h2>
         <form method="dialog">
           <label>
-            Map name: <input type="text" name="map_name" minlength="3" required=""/>
+            Map name <input type="text" name="map_name" minlength="3" required=""/>
           </label>
           <label>
-            Fog color: <input name="fog_color" value="#aaa" type="color" required=""/>
+            Fog color <input name="fog_color" value="#aaaaaa" type="color" required=""/>
           </label>
           <label>
-            Load map: <input name="map_file" accept="image/*" type="file" required=""/>
+            Map image <input name="map_file" accept="image/*" type="file" required=""/>
           </label>
-          <button value="cancel" autofocus formnovalidate>Cancel</button> <button value="submit">OK</button>
+          <div class="actions">
+            <button value="cancel" formnovalidate>Cancel</button>
+            <button value="submit">Create</button>
+          </div>
         </form>
       </dialog>
       <div id="edit_page" class="page">
         <header>
-          <input type="checkbox" checked="true" autocomplete="off" id="show_controls">
+          <input type="checkbox" autocomplete="off" id="show_controls" aria-label="Toggle controls">
+          <label for="show_controls" class="hamburger" title="Show or hide the controls">&#9776;</label>
           <h1>Fog of Dungeons</h1>
           <div id="disconnected" title="Check your internet connection">Disconnected</div>
         </header>
@@ -60,50 +68,63 @@
           <div id="side_bar">
               <a href="#">Back to home page</a>
               <fieldset>
-                <legend>Map edit</legend>
-                <label title="Only affects master's view">
-                    Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
+                <legend>Theme</legend>
+                <label>
+                  Color theme
+                  <select id="theme_select">
+                    <option value="violet">Violet (Default)</option>
+                    <option value="ember">Ember</option>
+                    <option value="forest">Forest</option>
+                    <option value="slate">Slate</option>
+                    <option value="blue">Blue</option>
+                  </select>
                 </label>
-                <label title="Change the ereaser size">
-                    Defog size: <input id="defog_size" min="5" max="100" value="30" type="range"/>
-                </label>
-                <button id="undo" title="Undoe the last action (ctrl + z)">Undo</button>
-                <button id="reset_fog" title="Re-cover the whole map with fog">Reset fog</button>
-              </fieldset>
-              <fieldset>
-                <legend>Markers</legend>
-                <div>
-                  To add a new marker, drag it on the map.
-                  To delete one, drad it out from the map.
-                  To clone one, press space while dragging it on the map.
-                </div>
-                <div id="makers-container" data-src="markers.png", data-marker-width="34" data-marker-height="34" data-cols="14" data-rows="13">
-                </div>
-                <button id="clear_markers" title="Remove all the markers from the map">Clear all markers</button>
-                <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
               </fieldset>
               <fieldset>
                 <legend>Connection</legend>
                 <label>
-                  Server status:
+                  Server status
                   <input type="text" readonly id="server_status" value="disconnected"/>
                 </label>
                 <label>
-                  Share link:
+                  Share link
                   <div class="button_in_text">
                     <input type="text" readonly id="player_link" value="disconnected"/>
                     <!-- TODO add credit https://www.iconpacks.net/free-icon/share-social-3106.html -->
                     <button id="player_link_share" title="Share player link">
-                      <img alt="share" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxnIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMDsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogbm9uZTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMS40MDY1OTM0MDY1OTM0MDE2IDEuNDA2NTkzNDA2NTkzNDAxNikgc2NhbGUoMi44MSAyLjgxKSI+Cgk8cGF0aCBkPSJNIDcwLjU4NCA1MS4xNDggYyAtNi4zMzEgMCAtMTEuOTQ3IDMuMDYgLTE1LjQ5MyA3Ljc2MyBsIC0xNy4wMzkgLTguNTEzIGMgMC40OTggLTEuNzE2IDAuNzc5IC0zLjUyNCAwLjc3OSAtNS4zOTkgYyAwIC0xLjg3NSAtMC4yODEgLTMuNjgyIC0wLjc3OSAtNS4zOTggbCAxNy4wMzkgLTguNTEzIGMgMy41NDcgNC43MDMgOS4xNjIgNy43NjIgMTUuNDkzIDcuNzYyIEMgODEuMjkgMzguODUyIDkwIDMwLjE0MiA5MCAxOS40MzYgQyA5MCA4LjczIDgxLjI5IDAuMDIgNzAuNTg0IDAuMDIgUyA1MS4xNjggOC43MyA1MS4xNjggMTkuNDM2IGMgMCAxLjg3NSAwLjI4MSAzLjY4MiAwLjc3OSA1LjM5OSBsIC0xNy4wMzggOC41MTIgYyAtMy41NDcgLTQuNzAzIC05LjE2MiAtNy43NjMgLTE1LjQ5MyAtNy43NjMgQyA4LjcxIDI1LjU4NCAwIDM0LjI5NCAwIDQ1IHMgOC43MSAxOS40MTYgMTkuNDE2IDE5LjQxNiBjIDYuMzMxIDAgMTEuOTQ2IC0zLjA2IDE1LjQ5MyAtNy43NjMgbCAxNy4wMzggOC41MTMgYyAtMC40OTggMS43MTYgLTAuNzc5IDMuNTI0IC0wLjc3OSA1LjM5OSBjIDAgMTAuNzA1IDguNzEgMTkuNDE1IDE5LjQxNiAxOS40MTUgUyA5MCA4MS4yNyA5MCA3MC41NjQgQyA5MCA1OS44NTggODEuMjkgNTEuMTQ4IDcwLjU4NCA1MS4xNDggeiBNIDcwLjU4NCA3LjAyIEMgNzcuNDMxIDcuMDIgODMgMTIuNTkgODMgMTkuNDM2IHMgLTUuNTY5IDEyLjQxNiAtMTIuNDE2IDEyLjQxNiBzIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNiBTIDYzLjczNyA3LjAyIDcwLjU4NCA3LjAyIHogTSAxOS40MTYgNTcuNDE2IEMgMTIuNTcgNTcuNDE2IDcgNTEuODQ3IDcgNDUgcyA1LjU3IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyAzMS44MzIgMzguMTUzIDMxLjgzMiA0NSBTIDI2LjI2MiA1Ny40MTYgMTkuNDE2IDU3LjQxNiB6IE0gNzAuNTg0IDgyLjk3OSBjIC02Ljg0NyAwIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNSBjIDAgLTYuODQ3IDUuNTY5IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyA4MyA2My43MTggODMgNzAuNTY0IEMgODMgNzcuNDEgNzcuNDMxIDgyLjk3OSA3MC41ODQgODIuOTc5IHoiIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogcmdiKDI5LDI5LDI3KTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSIgbWF0cml4KDEgMCAwIDEgMCAwKSAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L2c+Cjwvc3ZnPg==" />
+                      <img alt="share" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxnIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMDsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogbm9uZTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMS40MDY1OTM0MDY1OTM0MDE2IDEuNDA2NTkzNDA2NTkzNDAxNikgc2NhbGUoMi44MSAyLjgxKSI+Cgk8cGF0aCBkPSJNIDcwLjU4NCA1MS4xNDggYyAtNi4zMzEgMCAtMTEuOTQ3IDMuMDYgLTE1LjQ5MyA3Ljc2MyBsIC0xNy4wMzkgLTguNTEzIGMgMC40OTggLTEuNzE2IDAuNzc5IC0zLjUyNCAwLjc3OSAtNS4zOTkgYyAwIC0xLjg3NSAtMC4yODEgLTMuNjgyIC0wLjc3OSAtNS4zOTggbCAxNy4wMzkgLTguNTEzIGMgMy41NDcgNC43MDMgOS4xNjIgNy43NjIgMTUuNDkzIDcuNzYyIEMgODEuMjkgMzguODUyIDkwIDMwLjE0MiA5MCAxOS40MzYgQyA5MCA4LjczIDgxLjI5IDAuMDIgNzAuNTg0IDAuMDIgUyA1MS4xNjggOC43MyA1MS4xNjggMTkuNDM2IGMgMCAxLjg3NSAwLjI4MSAzLjY4MiAwLjc3OSA1LjM5OSBsIC0xNy4wMzggOC41MTIgYyAtMy41NDcgLTQuNzAzIC05LjE2MiAtNy43NjMgLTE1LjQ5MyAtNy43NjMgQyA4LjcxIDI1LjU4NCAwIDM0LjI5NCAwIDQ1IHMgOC43MSAxOS40MTYgMTkuNDE2IDE5LjQxNiBjIDYuMzMxIDAgMTEuOTQ2IC0zLjA2IDE1LjQ5MyAtNy43NjMgbCAxNy4wMzggOC41MTMgYyAtMC40OTggMS43MTYgLTAuNzc5IDMuNTI0IC0wLjc3OSA1LjM5OSBjIDAgMTAuNzA1IDguNzEgMTkuNDE1IDE5LjQxNiAxOS40MTUgUyA5MCA4MS4yNyA5MCA3MC41NjQgQyA5MCA1OS44NTggODEuMjkgNTEuMTQ4IDcwLjU4NCA1MS4xNDggeiBNIDcwLjU4NCA3LjAyIEMgNzcuNDMxIDcuMDIgODMgMTIuNTkgODMgMTkuNDM2IHMgLTUuNTY5IDEyLjQxNiAtMTIuNDE2IDEyLjQxNiBzIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNiBTIDYzLjczNyA3LjAyIDcwLjU4NCA3LjAyIHogTSAxOS40MTYgNTcuNDE2IEMgMTIuNTcgNTcuNDE2IDcgNTEuODQ3IDcgNDUgcyA1LjU3IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyAzMS44MzIgMzguMTUzIDMxLjgzMiA0NSBTIDI2LjI2MiA1Ny40MTYgMTkuNDE2IDU3LjQxNiB6IE0gNzAuNTg0IDgyLjk3OSBjIC02Ljg0NyAwIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNSBjIDAgLTYuODQ3IDUuNTY5IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgcyAxMi40MTYgNS41NjkgMTIuNDE2IDEyLjQxNiBTIDc3LjQzMSA4Mi45NzkgNzAuNTg0IDgyLjk3OSB6IiBzdHlsZT0ic3Ryb2tlOiBub25lOyBzdHJva2Utd2lkdGg6IDE7IHN0cm9rZS1kYXNoYXJyYXk6IG5vbmU7IHN0cm9rZS1saW5lY2FwOiBidXR0OyBzdHJva2UtbGluZWpvaW46IG1pdGVyOyBzdHJva2UtbWl0ZXJsaW1pdDogMTA7IGZpbGw6IHJnYigyNTUsMjU1LDI1NSk7IGZpbGwtcnVsZTogbm9uemVybzsgb3BhY2l0eTogMTsiIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMCAwKSIgZ3JvdXAtY2hhc2U9Im5vbmUiLz4KCTxwYXRoIGQ9Ik0gNzAuNTg0IDUzLjE0OCBjIC0xLjEwNSAwIC0yIC0wLjg5NSAtMiAtMiBzIDAuODk1IC0yIDIgLTIgYyA5LjYxNSAwIDE3LjQzNiAtNy44MjEgMTcuNDM2IC0xNy40MzYgYyAwIC05LjYxNSAtNy44MjEgLTE3LjQzNiAtMTcuNDM2IC0xNy40MzYgYyAtOS42MTUgMCAtMTcuNDM2IDcuODIxIC0xNy40MzYgMTcuNDM2IGMgMCAxLjEwNSAtMC44OTUgMiAtMiAyIHMgLTIgLTAuODk1IC0yIC0yIGMgMCAtMTEuODE5IDkuNjE3IC0yMS40MzYgMjEuNDM2IC0yMS40MzYgYyAxMS44MTkgMCAyMS40MzYgOS42MTcgMjEuNDM2IDIxLjQzNiBDIDkyLjAyIDQzLjUzMSA4Mi40MDMgNTMuMTQ4IDcwLjU4NCA1My4xNDggeiBNIDE5LjQxNiA2OS40MTYgYyAtMS4xMDUgMCAtMiAtMC44OTUgLTIgLTIgYyAwIC0xMS44MTkgOS42MTcgLTIxLjQzNiAyMS40MzYgLTIxLjQzNiBjIDEuMTA1IDAgMiAwLjg5NSAyIDIgcyAtMC44OTUgMiAtMiAyIGMgLTkuNjE1IDAgLTE3LjQzNiA3LjgyMSAtMTcuNDM2IDE3LjQzNiBDIDIxLjQxNiA2OC41MjEgMjAuNTIxIDY5LjQxNiAxOS40MTYgNjkuNDE2IHogTSA3MC41ODQgMTAxLjIxOCBjIC0xMS44MTkgMCAtMjEuNDM2IC05LjYxNyAtMjEuNDM2IC0yMS40MzYgYyAwIC0xLjEwNSAwLjg5NSAtMiAyIC0yIHMgMiAwLjg5NSAyIDIgYyAwIDkuNjE1IDcuODIxIDE3LjQzNiAxNy40MzYgMTcuNDM2IGMgOS42MTUgMCAxNy40MzYgLTcuODIxIDE3LjQzNiAtMTcuNDM2IGMgMCAtMS4xMDUgMC44OTUgLTIgMiAtMiBzIDIgMC44OTUgMiAyIEMgOTIuMDIgOTEuNjAxIDgyLjQwMyAxMDEuMjE4IDcwLjU4NCAxMDEuMjE4IHoiIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogcmdiKDI1NSwyNTUsMjU1KTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSAwIDApIiBncm91cC1jaGFzZT0ibm9uZSIvPgo8L2c+Cjwvc3ZnPgo=" />
                     </button>
                   </div>
                 </label>
                 <label>
-                  Players connected:
+                  Players connected
                   <input type="text" class="align_right" readonly id="players_num" value="unknown"/>
                 </label>
               </fieldset>
-              
+              <fieldset>
+                <legend>Map edit</legend>
+                <label title="Only affects master's view">
+                    Fog opacity <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
+                </label>
+                <label title="Change the eraser size">
+                    Defog size <input id="defog_size" min="5" max="100" value="30" type="range"/>
+                </label>
+                <div class="button_row">
+                  <button id="undo" title="Undo the last action (ctrl + z)">Undo</button>
+                  <button id="reset_fog" class="danger" title="Re-cover the whole map with fog">Reset fog</button>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Markers</legend>
+                <p class="hint">
+                  Drag a marker onto the map to add it. Drag it out of the map to delete it.
+                  Press space while dragging to clone it.
+                </p>
+                <div id="makers-container" data-src="markers.png" data-marker-width="34" data-marker-height="34" data-cols="14" data-rows="13">
+                </div>
+                <button id="clear_markers" class="danger" title="Remove all the markers from the map">Clear all markers</button>
+                <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
+              </fieldset>
           </div>
           <div id="map_container">
           </div>
