@@ -139,6 +139,7 @@ test('Reset fog re-covers the map and is undoable', async () => {
   await defogSpot(50, 50)
   await driver.wait(async () => (await fogPixel(50, 50))[3] === 0, 10000, 'defog did not happen')
 
+  await driver.findElement(By.css('#side_bar summary[aria-label="map edit"]')).click()
   await driver.findElement(By.id('reset_fog')).click()
   await driver.wait(async () => (await fogPixel(50, 50))[3] === 255, 10000, 'reset fog did not re-cover the map')
 
@@ -161,11 +162,13 @@ test('Clear all markers removes the markers and is undoable', async () => {
   await dropMarker(150, 160)
   await driver.wait(async () => (await markerCount()) === 2, 10000, 'markers were not added')
 
+  await driver.findElement(By.css('#side_bar summary[aria-label="markers"]')).click()
   await driver.findElement(By.id('clear_markers')).click()
   // The markers fade out with a CSS transition before being removed.
   await driver.wait(async () => (await markerCount()) === 0, 10000, 'markers were not cleared')
 
   // Undo restores the markers.
+  await driver.findElement(By.css('#side_bar summary[aria-label="map edit"]')).click() // TODO: undo may belong better into the top bar
   await driver.findElement(By.id('undo')).click()
   await driver.wait(async () => (await markerCount()) === 2, 10000, 'undo did not restore the markers')
 })

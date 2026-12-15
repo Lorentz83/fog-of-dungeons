@@ -78,7 +78,10 @@ button {
 
     details {
       width: var(--sidebar-content);
-      summary > svg{
+      summary {
+        width: var(--marker-size);
+      }
+      summary > svg {
         display: block;
         width: var(--marker-size);
         height: var(--marker-size);
