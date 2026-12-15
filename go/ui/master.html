@@ -52,15 +52,32 @@
       </dialog>
       <div id="edit_page" class="page">
         <header>
-          <input type="checkbox" checked="true" autocomplete="off" id="show_controls">
           <h1>Fog of Dungeons</h1>
           <div id="disconnected" title="Check your internet connection">Disconnected</div>
         </header>
         <div class="main">
           <div id="side_bar">
-              <a href="#">Back to home page</a>
-              <fieldset>
-                <legend>Map edit</legend>
+            <details name="side_bar" open="open">
+              <summary>    <!-- Navigation, material icon list -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Navigation</title>
+                  <path d="M7,9V7H21V9H7Zm0,4V11H21v2H7Zm0,4V15H21v2H7ZM4,9Q3.58,9 3.29,8.71T3,8Q3,7.57 3.29,7.29T4,7T4.71,7.29T5,8Q5,8.42 4.71,8.71T4,9Zm0,4q-0.42,0-0.71-0.29Q3,12.43 3,12t0.29-0.71T4,11t0.71,0.29T5,12T4.71,12.71T4,13Zm0,4q-0.42,0-0.71-0.29Q3,16.43 3,16t0.29-0.71T4,15t0.71,0.29T5,16T4.71,16.71T4,17Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Navigation</h2>
+                <a href="#">Back to home page</a>
+              </div>
+            </details>
+            <details name="side_bar">
+              <summary>    <!-- Map edit, material icon brush -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Map edit</title>
+                  <path d="M6,21q-1.13,0-2.22-0.55T2,19q0.65,0 1.33-0.51T4,17q0-1.25 0.88-2.13T7,14t2.13,0.88T10,17q0,1.65-1.17,2.82T6,21Zm0-2q0.83,0 1.41-0.59T8,17q0-0.43-0.29-0.71T7,16q-0.42,0-0.71,0.29T6,17q0,0.57-0.14,1.05q-0.14,0.47-0.36,0.9Q5.63,19 5.75,19T6,19Zm5.75-4L9,12.25L17.95,3.3q0.28-0.27 0.69-0.29T19.35,3.3L20.7,4.65Q21,4.95 21,5.35t-0.3,0.7L11.75,15ZM7,17Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Map edit</h2>
                 <label title="Only affects master's view">
                     Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
                 </label>
@@ -69,9 +86,17 @@
                 </label>
                 <button id="undo" title="Undoe the last action (ctrl + z)">Undo</button>
                 <button id="reset_fog" title="Re-cover the whole map with fog">Reset fog</button>
-              </fieldset>
-              <fieldset>
-                <legend>Markers</legend>
+              </div>
+            </details>
+            <details name="side_bar">    <!-- Markers, material icon location on -->
+              <summary>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Markers</title>
+                  <path d="M13.41,11.41Q14,10.83 14,10q0-0.83-0.59-1.41T12,8T10.59,8.59T10,10t0.59,1.41T12,12t1.41-0.59ZM12,19.35q3.05-2.8 4.53-5.09Q18,11.98 18,10.2q0-2.73-1.74-4.46Q14.53,4 12,4T7.74,5.74Q6,7.47 6,10.2q0,1.78 1.48,4.06T12,19.35ZM12,22q-4.02-3.43-6.01-6.36T4,10.2Q4,6.45 6.41,4.22T12,2t5.59,2.22T20,10.2q0,2.5-1.99,5.44Q16.03,18.58 12,22Zm0-12Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Markers</h2>
                 <div>
                   To add a new marker, drag it on the map.
                   To delete one, drad it out from the map.
@@ -81,9 +106,17 @@
                 </div>
                 <button id="clear_markers" title="Remove all the markers from the map">Clear all markers</button>
                 <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
-              </fieldset>
-              <fieldset>
-                <legend>Connection</legend>
+              </div>
+            </details>
+            <details name="side_bar">
+              <summary>    <!-- Connection, material icon cloud upload -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Connection</title>
+                  <path d="M6.5,20q-2.27,0-3.89-1.57T1,14.58q0-1.95 1.18-3.47T5.25,9.15q0.63-2.3 2.5-3.72T12,4q2.93,0 4.96,2.04T19,11q1.73,0.2 2.86,1.49T23,15.5q0,1.88-1.31,3.19T18.5,20H13q-0.82,0-1.41-0.59T11,18V12.85L9.4,14.4L8,13l4-4l4,4l-1.4,1.4L13,12.85V18h5.5q1.05,0 1.78-0.73T21,15.5t-0.72-1.78T18.5,13H17V11q0-2.08-1.46-3.54T12,6Q9.93,6 8.46,7.46T7,11H6.5q-1.45,0-2.47,1.02T3,14.5t1.03,2.48T6.5,18H9v2H6.5ZM12,13Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Connection</h2>
                 <label>
                   Server status:
                   <input type="text" readonly id="server_status" value="disconnected"/>
@@ -102,8 +135,8 @@
                   Players connected:
                   <input type="text" class="align_right" readonly id="players_num" value="unknown"/>
                 </label>
-              </fieldset>
-              
+              </div>
+            </details>
           </div>
           <div id="map_container">
           </div>
