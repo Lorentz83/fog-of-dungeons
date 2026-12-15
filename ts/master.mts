@@ -257,7 +257,9 @@ async function initMaster() {
         const session = ++editSession;
         try {
             const storage = await storagePromise;
-            await populateMapSelector(storage, mapSelector, mapID);
+            // The selector population is not awaited, so the map can be
+            // loaded and rendered in parallel.
+            populateMapSelector(storage, mapSelector, mapID);
 
             // If the room is unchanged (e.g. we are just swapping the map),
             // the existing connection is reused.
