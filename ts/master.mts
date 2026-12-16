@@ -183,7 +183,14 @@ async function initMaster() {
     // right away, otherwise early user interactions are lost.
     const storagePromise = MapStorage.init();
     const mapContainer = document.getElementById('map_container') as HTMLDivElement;
-    const panAndZoom = new PanAndZoom(document.getElementById('zoomable') as HTMLElement, mapContainer);
+    const panAndZoom = new PanAndZoom({
+            pan: document.getElementById('zoomable') as HTMLDivElement,
+            zoomable: mapContainer,
+            zoomInBtn: document.getElementById('zoom_in') as HTMLButtonElement,
+            zoomResetBtn: document.getElementById('zoom_reset') as HTMLButtonElement,
+            zoomOutBtn: document.getElementById('zoom_out') as HTMLButtonElement,
+        }
+    );
     const painter = new Painter(mapContainer, panAndZoom);
 
     const mapList = document.getElementById('map_list') as HTMLElement;

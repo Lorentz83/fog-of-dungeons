@@ -728,44 +728,100 @@ const noZoom = new class implements ZoomFactor {
     }
 }
 
+export interface PanAndZoomConfig {
+    pan: HTMLDivElement // The container, which will have scrollbars when needed.
+    zoomable: HTMLElement // The content that will be zoomed.
+
+    // Optional. Ideally buttons, but it simply attaches a click listener.
+    zoomInBtn?: HTMLElement
+    zoomResetBtn?: HTMLElement
+    zoomOutBtn?: HTMLElement
+}
+
 export class PanAndZoom implements ZoomFactor {
+    private _pan: HTMLDivElement;
+    private _zoomable: HTMLElement;
     private _zoom = 1;
-    private _zoomDelta = .01;
+
+    // Touchpad events are faster, so we can zoom less for each event.
+    // Mouse wheel events are slower, so we need to zoom more to achieve the same "final spped".       
+    private _zoomFineDelta = .01; // For fine zoom (toucpad)
+    private _zoomCoarseDelta = .1; // For coarse zoom (buttons and mouse wheel)
     
     // pan is the container, where scollbar is enabled.
     // zoomable is the content that can be zoomed.
-    constructor(public readonly pan: HTMLElement, public readonly zoomable :HTMLElement) {
-        pan.addEventListener('wheel', ev => this.onWheel(ev) );
-        console.log('PanAndZoom init done 6');
+    constructor(cfg: PanAndZoomConfig) {
+        this._pan = cfg.pan;
+        this._zoomable = cfg.zoomable;
+        this._pan.addEventListener('wheel', ev => this.onWheel(ev) );
+
+        // Optional event listeners.
+        if ( cfg.zoomInBtn ) {
+            cfg.zoomInBtn.addEventListener('click', () => this._zoomIn(this.centerPanCoordinates(), this._zoomCoarseDelta) );
+        }
+        if ( cfg.zoomOutBtn ) {
+            cfg.zoomOutBtn.addEventListener('click', () => this._zoomOut(this.centerPanCoordinates(), this._zoomCoarseDelta) );
+        }
+        if ( cfg.zoomResetBtn ) {
+            cfg.zoomResetBtn.addEventListener('click', () => this._zoomAndPan(this.centerPanCoordinates(), 1) );
+        }
     }
 
     private onWheel(ev: WheelEvent) {
         if ( ev.ctrlKey ) { // This includes pinch zoom on touchpad.
             ev.preventDefault();
+            console.log(ev.deltaMode)
+
+            let delta = this._zoomFineDelta;
+            if ( ev.deltaMode == ev.DOM_DELTA_LINE ) { // This is likely a mouse.
+                delta = this._zoomCoarseDelta;
+            }
+            const panCoordinates = relativeCoordinates(this._pan, ev.clientX, ev.clientY)
             if ( ev.deltaY < 0) {
-                this.zoomIn()
+                this._zoomIn(panCoordinates, delta)
             } else if ( ev.deltaY > 0) {
-                this.zoomOut()
+                this._zoomOut(panCoordinates, delta)
             }
         }
     }
 
-    zoomOut() {
-        if ( this.pan.scrollHeight <= this.pan.clientHeight && 
-            this.pan.scrollWidth <= this.pan.clientWidth ) {
-            // The image fits, nothing to do;
-            return;
-        }
-        this._zoom -= this._zoomDelta;
-        this.zoomable.style.zoom = '' + this.zoom;
+    private centerPanCoordinates() {
+        const r = this._pan.getBoundingClientRect();
+        return new Point(r.width / 2, r.height / 2);
     }
 
-    zoomIn() {
-        if ( this.zoom > 3 ) {
+    private _zoomOut(panCoordinates: Point, delta: number) {
+        const noScrollBars = ( this._pan.scrollHeight <= this._pan.clientHeight && 
+                        this._pan.scrollWidth <= this._pan.clientWidth )
+        if ( noScrollBars || this._zoom < .3 ) {
+            // noScrollBars deosn't work well on firefox 161 because it doesn't remove the scrollbars on zooming out.
+            // So we add a hard limit.
             return;
         }
-        this._zoom += this._zoomDelta;
-        this.zoomable.style.zoom = '' + this.zoom;
+        this._zoomAndPan(panCoordinates, this._zoom - delta);
+    }
+
+    private _zoomIn(panCoordinates: Point, delta: number) {
+        if ( this.zoom > 3 ) { // Pretty arbirary limit.
+            return;
+        }
+        this._zoomAndPan(panCoordinates, this._zoom + delta);
+    }
+
+    private _zoomAndPan(panCoordinates: Point, newZoom: number) {
+        const scroll = new Point(this._pan.scrollLeft, this._pan.scrollTop);
+         // This is the coordinates of the mouse relative to the whole area in the pan element.
+        const oldP = panCoordinates.add(scroll);
+        // This is where oldP will land after the zoom. We transform it twice, back to the current zoom and to the new zoom.
+        const newP = oldP.mult( newZoom / this.zoom );
+        // This is how the point will move. Hence how we have to adjust the scroll to keep it still.
+        const delta = newP.sub(oldP);
+
+        this._pan.scrollTop += delta.y
+        this._pan.scrollLeft += delta.x
+
+        this._zoom = newZoom;
+        this._zoomable.style.zoom = '' + this._zoom;
     }
 
     get zoom():number {
@@ -782,8 +838,38 @@ function relativeCoordinates(obj: HTMLElement, x: number, y: number, zoomFactor:
 
     const zf = ( typeof zoomFactor === 'number' ) ? zoomFactor : zoomFactor.zoom;
 
-    return {
-        x : ( x - rect.left - leftBorder ) / zf, 
-        y : ( y - rect.top - topBorder ) / zf,
-    };
+    return new Point(
+        ( x - rect.left - leftBorder ) / zf, 
+        ( y - rect.top - topBorder ) / zf,
+    );
+}
+
+
+class Point {
+    x: number;
+    y: number;
+
+    constructor(a: {x:number, y:number} | number, b: number | undefined = undefined) {
+        if ( typeof a === 'number' ) {
+            if ( typeof b === 'number' ) {
+                this.x = a;
+                this.y = b;
+            } else {
+                throw new Error("pointer class: cannot mix object and number parameters in constructor");
+            }
+        } else {
+            this.x = a.x;
+            this.y = a.y
+        }
+    }
+
+    mult(v: number): Point {
+        return new Point(this.x * v, this.y * v);
+    }
+    add(v: Point): Point {
+        return new Point(this.x + v.x, this.y + v.y);
+    }
+    sub(v: Point): Point {
+        return new Point(this.x - v.x, this.y - v.y);
+    }
 }
