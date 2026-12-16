@@ -7,7 +7,7 @@ class LiveMarker {
     private _target: HTMLDivElement | null;
     readonly config: PositionedMarker;
     
-    constructor(container: HTMLDivElement, private _positioner: PanAndZoom, config: PositionedMarker) {
+    constructor(container: HTMLDivElement, private _zoomFactor: ZoomFactor, config: PositionedMarker) {
         this.config = config;
 
         this._container = container;
@@ -80,7 +80,7 @@ class LiveMarker {
                 return;
             ev.preventDefault();            
             this._target!.setPointerCapture(ev.pointerId);
-            held = relativeCoordinates(this._target!, ev.clientX, ev.clientY);
+            held = relativeCoordinates(this._target!, ev.clientX, ev.clientY, this._zoomFactor);
             old = this.toJSON();
             this._target!.style.transition = 'unset'; // Disable transition on movement.
         });
@@ -88,13 +88,13 @@ class LiveMarker {
             if (ev.buttons != 1)
                 return;
             ev.preventDefault();
-            const point = this._positioner.coordinatesRelativeToZoomable(ev.clientX, ev.clientY);
+            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY, this._zoomFactor);
             this._move(point.x - held.x, point.y - held.y);
             onChange(old, this, false);
         });
         this._target.addEventListener('pointerup', (ev)=>{
             // Pointerup doesn't have buttons.
-            const point = this._positioner.coordinatesRelativeToZoomable(ev.clientX, ev.clientY);
+            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY, this._zoomFactor);
             const x = point.x - held.x;
             const y = point.y - held.y;
             this._move(x, y);
@@ -135,7 +135,7 @@ export class MarkerPlacer {
     
     private _makerDragged?: LiveMarker | null;
 
-    constructor(container: HTMLDivElement, private _positioner: PanAndZoom) {
+    constructor(container: HTMLDivElement, private _zoomFactor: ZoomFactor = noZoom) {
         this._container = container;
         this._container.style.overflow = 'hidden';
 
@@ -227,7 +227,7 @@ export class MarkerPlacer {
             cfg.y = Math.round( y / 2 - cfg.height / 2);
         }
 
-        const m = new LiveMarker(this._container, this._positioner, cfg);
+        const m = new LiveMarker(this._container, this._zoomFactor, cfg);
         this._markers.set(cfg.id, m);
         this._makeDraggable(m);
         this.onMarkerChange(old, this.getList());
@@ -274,7 +274,7 @@ export class MarkerPlacer {
             if ( m ) {
                 m.update(cfg);
             } else {
-                m = new LiveMarker(this._container, this._positioner, cfg);
+                m = new LiveMarker(this._container, this._zoomFactor, cfg);
                 if ( draggable ) {
                     this._makeDraggable(m);
                 }
@@ -480,7 +480,7 @@ export class Painter {
         this._canvasFog.element.style.opacity = ''+val;
     }
 
-    constructor(mapContainer: HTMLDivElement, positioner: PanAndZoom) {
+    constructor(mapContainer: HTMLDivElement, zoomFactor: ZoomFactor = noZoom) {
 
         mapContainer.addEventListener('dragover', (event) => {
             event.preventDefault();
@@ -492,7 +492,7 @@ export class Painter {
                 return;
             const m = JSON.parse(d) as MarkerIcon;
             console.log('mapContainer drop', m, event)
-            const pos = positioner.coordinatesRelativeToZoomable(event.clientX - m.width/2, event.clientY - m.height/2);
+            const pos = relativeCoordinates(mapContainer, event.clientX - m.width/2, event.clientY - m.height/2, zoomFactor);
             this._markerPlacer.add(m, pos)
         });
 
@@ -511,7 +511,7 @@ export class Painter {
         markerContainer.style.left = '0';
         markerContainer.style.right = '0';
 
-        this._markerPlacer = new MarkerPlacer(markerContainer, positioner);
+        this._markerPlacer = new MarkerPlacer(markerContainer, zoomFactor);
         
         mapContainer.style.position = 'relative';
         mapContainer.style.cursor = 'crosshair';
@@ -545,7 +545,7 @@ export class Painter {
                 return;
             this._canvasFog.element.setPointerCapture(ev.pointerId);
             
-            const point = positioner.coordinatesRelativeToZoomable(ev.clientX, ev.clientY);
+            const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
 
             this._cursor.move(point.x, point.y);
             if (ev.buttons != 1)
@@ -558,7 +558,7 @@ export class Painter {
 
             if (ev.buttons != 1)
                 return;
-            const point = positioner.coordinatesRelativeToZoomable(ev.clientX, ev.clientY);
+            const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
             this._saveFogUndo();
             this.defog(point.x, point.y);
         });
@@ -718,9 +718,18 @@ export class Painter {
 }
 
 
-export class PanAndZoom {
+interface ZoomFactor {
+    get zoom():number
+}
 
-    private zoom = 1;
+const noZoom = new class implements ZoomFactor {
+    get zoom(): number {
+        return 1;    
+    }
+}
+
+export class PanAndZoom implements ZoomFactor {
+    private _zoom = 1;
     private _zoomDelta = .01;
     
     // pan is the container, where scollbar is enabled.
@@ -747,7 +756,7 @@ export class PanAndZoom {
             // The image fits, nothing to do;
             return;
         }
-        this.zoom -= this._zoomDelta;
+        this._zoom -= this._zoomDelta;
         this.zoomable.style.zoom = '' + this.zoom;
     }
 
@@ -755,35 +764,26 @@ export class PanAndZoom {
         if ( this.zoom > 3 ) {
             return;
         }
-        this.zoom += this._zoomDelta;
+        this._zoom += this._zoomDelta;
         this.zoomable.style.zoom = '' + this.zoom;
     }
 
-    coordinatesRelativeToZoomable(x: number, y: number) {
-        const obj = this.zoomable;
-        const styling = getComputedStyle(obj);
-        const topBorder = + styling.getPropertyValue('border-top-width').slice(0,-2);
-        const leftBorder = + styling.getPropertyValue('border-left-width').slice(0,-2);
-
-        const rect = obj.getBoundingClientRect();
-
-
-        return {
-            x : ( x - rect.left - leftBorder ) / this.zoom, 
-            y : ( y - rect.top - topBorder ) / this.zoom,
-        };
+    get zoom():number {
+        return this._zoom
     }
 }
 
-function relativeCoordinates(obj: HTMLElement, x: number, y: number) {
+function relativeCoordinates(obj: HTMLElement, x: number, y: number, zoomFactor: number | ZoomFactor = 1) {
     const styling = getComputedStyle(obj);
     const topBorder = + styling.getPropertyValue('border-top-width').slice(0,-2);
     const leftBorder = + styling.getPropertyValue('border-left-width').slice(0,-2);
 
     const rect = obj.getBoundingClientRect();
 
+    const zf = ( typeof zoomFactor === 'number' ) ? zoomFactor : zoomFactor.zoom;
+
     return {
-        x : x - rect.left - leftBorder, 
-        y : y - rect.top - topBorder
+        x : ( x - rect.left - leftBorder ) / zf, 
+        y : ( y - rect.top - topBorder ) / zf,
     };
 }
