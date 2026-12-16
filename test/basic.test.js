@@ -1,18 +1,18 @@
 // End to end tests driving a real Chrome against a running server.
 //
-// Start the server first, e.g.:
-//   port=127.0.0.1:8081 ./docker-dev-server.sh
+// Start the server first (any server on the default port will do), e.g.:
+//   ./docker-dev-server.sh
 // then run:
 //   npm test
 //
-// BASE_URL can be set to test a different server (default http://localhost:8081/).
+// BASE_URL can be set to test a different server (default http://localhost:8080/).
 // Set HEADFUL=1 to see the browser.
 
 const path = require('path')
 const { Builder, Browser, By, until } = require('selenium-webdriver')
 const chrome = require('selenium-webdriver/chrome')
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8081/'
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8080/'
 const TEST_IMAGE = path.resolve(__dirname, 'tmpimg.jpg')
 
 let driver

@@ -61,11 +61,13 @@ podman run -p 8080:8080 ghcr.io/lorentz83/fog-of-dungeons:latest
 ## Tests
 
 The end to end UI tests use Selenium and Jest, and need Node.js and a local
-Chrome. Start a dev server on port 8081 (Docker or Podman required), then
-run the tests from another terminal:
+Chrome. They run against the server listening on the default port 8080, so
+an already running instance (e.g. a dev server) can be used. Otherwise
+start a dev server (Docker or Podman required), then run the tests from
+another terminal:
 
 ```
-port=127.0.0.1:8081 ./docker-dev-server.sh
+./docker-dev-server.sh
 npm install
 npm test
 ```
