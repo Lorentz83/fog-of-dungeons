@@ -35,7 +35,7 @@ watchTS() {
 watchGO() {
     cd ~/src/go/
     air --build.cmd "GOPATH=/tmp go build -o /tmp/build" \
-        --build.entrypoint "../../../../tmp/build, --dev, --listen=:8080" \
+        --build.entrypoint "../../../../tmp/build, --dev" \
         --tmp_dir "../../temp" \
         --build.exclude_dir "ui"
 }

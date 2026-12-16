@@ -17,5 +17,5 @@ USER srv
 COPY --from=build --chown=srv /home/srv/src/go/fog-of-dungeons /bin
 EXPOSE 8080/tcp
 
-CMD [ "/bin/fog-of-dungeons", "--listen=:8080" ]
+CMD [ "/bin/fog-of-dungeons" ]
 

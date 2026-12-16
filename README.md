@@ -55,7 +55,7 @@ firewalls or NATs).
 You run the latest public image with
 
 ```
-podman run -p 9837:9837 ghcr.io/lorentz83/fog-of-dungeons:latest fog-of-dungeons 
+podman run -p 8080:8080 ghcr.io/lorentz83/fog-of-dungeons:latest
 ```
 
 ## Tests
