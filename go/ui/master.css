@@ -96,8 +96,11 @@ button {
         top: 0;
         bottom: 0;
         left: var(--marker-size);
+        /* width here is required to avoid reflowing the during the open and close animation
+           but it prevents reflow when the scrollbar appears.
+           So let's go for a beefy padding, which shoudl cover the scrollbar width in most platforms. */
         width: var(--sidebar-content);
-        padding: 5px;
+        padding: 9px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -123,7 +126,7 @@ button {
 
 
 #makers-container {
-  overflow-y: scroll;
+  overflow-y: auto;
   border: 2px inset #eee;
   padding: 4px;
   text-align: center;
@@ -167,10 +170,11 @@ body.edit_mode {
     }
     #side_bar {
       grid-area: sidebar;
-      overflow-y: scroll;
+      overflow-y: auto;
     }
     #zoomable {
-      overflow: scroll;
+      overflow: auto;
+      scrollbar-gutter: stable;
       grid-area: map;
       padding: 20px;
     }
