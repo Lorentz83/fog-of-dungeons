@@ -37,12 +37,13 @@ async function openNewMapDialog(driver) {
 }
 
 // Creates a map and waits until the edit page is ready (map loaded and room joined).
-async function createMap(driver, name) {
+// The image defaults to the small test fixture, any other file path can be used.
+async function createMap(driver, name, image = TEST_IMAGE) {
   const dialog = await openNewMapDialog(driver)
   await waitForOpacity(driver, dialog, '1')
 
   await driver.findElement(By.css('#new_map_dialog input[name="map_name"]')).sendKeys(name)
-  await driver.findElement(By.name('map_file')).sendKeys(TEST_IMAGE)
+  await driver.findElement(By.name('map_file')).sendKeys(image)
   await driver.findElement(By.css('#new_map_dialog form button[value="submit"]')).click()
 
   await driver.wait(until.urlContains('#map='), 10000)
@@ -109,6 +110,22 @@ async function markerCount(driver) {
     `return [...document.querySelectorAll('#map_container .marker')].filter(m => m.isConnected).length`)
 }
 
+// Returns the current zoom factor of the master map.
+async function mapZoom(driver) {
+  return driver.executeScript(
+    `const z = document.getElementById('map_container').style.zoom; return z ? parseFloat(z) : 1`)
+}
+
+// Returns the value of the connected players counter on the master page.
+async function playersNum(driver) {
+  return driver.executeScript(`return document.getElementById('players_num').value`)
+}
+
+// Opens the "map edit" section of the master side bar.
+async function openMapEditSection(driver) {
+  await driver.findElement(By.css('#side_bar summary[aria-label="map edit"]')).click()
+}
+
 module.exports = {
   BASE_URL,
   TEST_IMAGE,
@@ -122,4 +139,7 @@ module.exports = {
   dropMarker,
   fogPixel,
   markerCount,
+  mapZoom,
+  playersNum,
+  openMapEditSection,
 }
