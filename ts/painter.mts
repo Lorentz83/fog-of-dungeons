@@ -738,6 +738,12 @@ export interface PanAndZoomConfig {
     zoomOutBtn?: HTMLElement
 }
 
+// Allows custom pan and zoom of an element within a container.
+//
+// The zoom can be changed by control + mouse wheel, pinch and zoom, or (optionally) 
+// by button clicks registered by the constructor.
+// The pan (scrolling wihtin the container) can be done my middle click and drag 
+// and standard browser interactions. 
 export class PanAndZoom implements ZoomFactor {
     private _pan: HTMLDivElement;
     private _zoomable: HTMLElement;
@@ -746,7 +752,7 @@ export class PanAndZoom implements ZoomFactor {
     // Touchpad events are faster, so we can zoom less for each event.
     // Mouse wheel events are slower, so we need to zoom more to achieve the same "final spped".       
     private _zoomFineDelta = .01; // For fine zoom (toucpad)
-    private _zoomCoarseDelta = .1; // For coarse zoom (buttons and mouse wheel)
+    private _zoomCoarseDelta = .1; // For coarse zoom (buttons and mouse wheel) 
     
     // pan is the container, where scollbar is enabled.
     // zoomable is the content that can be zoomed.
@@ -754,6 +760,26 @@ export class PanAndZoom implements ZoomFactor {
         this._pan = cfg.pan;
         this._zoomable = cfg.zoomable;
         this._pan.addEventListener('wheel', ev => this.onWheel(ev) );
+
+        let oldPos = new Point(0, 0);
+        this._pan.addEventListener('pointerdown', ev => {
+            if ( ev.buttons != 4 ) {
+                return;
+            }
+            ev.preventDefault();
+            oldPos = relativeCoordinates(this._pan, ev.clientX, ev.clientY);
+        });
+        this._pan.addEventListener('pointermove', ev => {
+            if ( ev.buttons != 4 ) {
+                return;
+            }
+            ev.preventDefault();
+            const pos = relativeCoordinates(this._pan, ev.clientX, ev.clientY);
+            const d = oldPos.sub(pos);
+            this._pan.scrollTop += d.y;
+            this._pan.scrollLeft += d.x;
+            oldPos = pos;
+        });
 
         // Optional event listeners.
         if ( cfg.zoomInBtn ) {
@@ -770,7 +796,6 @@ export class PanAndZoom implements ZoomFactor {
     private onWheel(ev: WheelEvent) {
         if ( ev.ctrlKey ) { // This includes pinch zoom on touchpad.
             ev.preventDefault();
-            console.log(ev.deltaMode)
 
             let delta = this._zoomFineDelta;
             if ( ev.deltaMode == ev.DOM_DELTA_LINE ) { // This is likely a mouse.
