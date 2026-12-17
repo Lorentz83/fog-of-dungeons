@@ -9,3 +9,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' &&
     typeof (CanvasRenderingContext2D.prototype as any).reset !== 'function') {
     (CanvasRenderingContext2D.prototype as any).reset = function () { /* noop */ };
 }
+
+// Synthetically dispatched pointer events have no active pointer, so
+// setPointerCapture would throw InvalidPointerId. Pointer capture only
+// affects the routing of subsequent pointer events, which the tests
+// dispatch directly on the target elements anyway.
+if (typeof Element !== 'undefined') {
+    (Element.prototype as any).setPointerCapture = function () { /* noop */ };
+    (Element.prototype as any).releasePointerCapture = function () { /* noop */ };
+}
