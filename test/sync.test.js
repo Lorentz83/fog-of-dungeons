@@ -11,6 +11,7 @@ const {
   createMap,
   playerURL,
   roomID,
+  playersNum,
   defogSpot,
   dropMarker,
   fogPixel,
@@ -125,4 +126,31 @@ test('a player ping appears on the master map and is echoed to all the players',
 
   await master.wait(async () => await hasPingRing(master), 10000, 'ping did not reach the master')
   await player.wait(async () => await hasPingRing(player), 10000, 'ping was not echoed to the player')
+})
+
+test('the master counts the connected players and notices the disconnections', async () => {
+  await createMap(master, 'players count')
+
+  player = await newDriver()
+  await player.get(await playerURL(master))
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000, 'player did not receive the map')
+  await master.wait(async () => (await playersNum(master)) === '1', 15000, 'the player was not counted')
+
+  // Abruptly closing the player browser must be detected.
+  await player.quit()
+  player = undefined
+  await master.wait(async () => (await playersNum(master)) === '0', 30000, 'the disconnection was not detected')
+})
+
+test('a player refresh reconnects and receives the map again', async () => {
+  await createMap(master, 'refresh test')
+
+  player = await newDriver()
+  await player.get(await playerURL(master))
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000, 'player did not receive the map')
+
+  await player.navigate().refresh()
+
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000,
+    'player did not receive the map again after the refresh')
 })
