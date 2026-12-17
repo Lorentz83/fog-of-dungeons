@@ -1,14 +1,60 @@
 {
   "private": true,
   "devDependencies": {
+    "@swc/core": "^1.16.31",
+    "@swc/jest": "^0.2.39",
+    "@types/jest": "^30.0.0",
     "jest": "^30.2.0",
-    "selenium-webdriver": "^4.38.0"
+    "jest-canvas-mock": "^2.5.8",
+    "jest-environment-jsdom": "^30.5.2",
+    "selenium-webdriver": "^4.38.0",
+    "typescript": "^7.0.2"
   },
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "test:unit": "jest --selectProjects unit",
+    "test:e2e": "jest --selectProjects e2e"
   },
   "jest": {
-    "testMatch": ["<rootDir>/test/**/*.test.js"],
+    "projects": [
+      {
+        "displayName": "unit",
+        "testEnvironment": "jsdom",
+        "testMatch": [
+          "<rootDir>/test/unit/**/*.test.ts"
+        ],
+        "setupFiles": [
+          "jest-canvas-mock",
+          "<rootDir>/test/unit/setup.ts"
+        ],
+        "transform": {
+          "^.+\\.m?ts$": [
+            "@swc/jest",
+            {
+              "jsc": {
+                "parser": {
+                  "syntax": "typescript"
+                },
+                "target": "es2022"
+              },
+              "module": {
+                "type": "commonjs"
+              }
+            }
+          ]
+        },
+        "moduleNameMapper": {
+          "^(\\.{1,2}/.*)\\.mjs$": "$1.mts"
+        }
+      },
+      {
+        "displayName": "e2e",
+        "testEnvironment": "node",
+        "testMatch": [
+          "<rootDir>/test/*.test.js"
+        ]
+      }
+    ],
     "testTimeout": 60000
   }
 }
