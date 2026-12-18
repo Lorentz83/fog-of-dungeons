@@ -165,25 +165,25 @@ func (r *room) delete() {
 
 func (r *room) Player(id string) *PlayerSeat {
 	r.m.Lock()
-	r.m.Unlock()
+	defer r.m.Unlock()
 	return r.players[id]
 }
 
 func (r *room) dropPlayer(p *PlayerSeat) {
 	r.m.Lock()
-	r.m.Unlock()
+	defer r.m.Unlock()
 	delete(r.players, p.id)
 }
 
 func (r *room) Master() *MasterSeat {
 	r.m.Lock()
-	r.m.Unlock()
+	defer r.m.Unlock()
 	return r.master
 }
 
 func (r *room) dropMaster(m *MasterSeat) {
 	r.m.Lock()
-	r.m.Unlock()
+	defer r.m.Unlock()
 
 	if r.master == m {
 		r.master = nil
