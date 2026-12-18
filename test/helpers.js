@@ -123,7 +123,7 @@ async function playersNum(driver) {
 
 // Opens the "map edit" section of the master side bar.
 async function openMapEditSection(driver) {
-  await driver.findElement(By.css('#side_bar summary[aria-label="map edit"]')).click()
+  await driver.findElement(By.css('.side_bar summary[aria-label="map edit"]')).click()
 }
 
 module.exports = {

@@ -50,13 +50,13 @@
           <button value="cancel" autofocus formnovalidate>Cancel</button> <button value="submit">OK</button>
         </form>
       </dialog>
-      <div id="edit_page" class="page">
+      <div id="edit_page" class="page side_bar_page">
         <header>
           <h1>Fog of Dungeons</h1>
           <div id="disconnected" title="Check your internet connection">Disconnected</div>
           <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
         </header>
-          <div id="side_bar">
+          <div class="side_bar">
             <details name="side_bar" open="open">
               <summary aria-label="navigation">    <!-- material icon list -->
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
@@ -154,8 +154,8 @@
                 </label>
               </div>
             </details>
-          </div>
-          <div id="zoomable">
+          </div> <!-- end sidebar -->
+          <div id="zoomable" class="main_content">
             <div id="map_container">
             </div>
           </div>
