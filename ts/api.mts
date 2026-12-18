@@ -24,8 +24,38 @@ export class PlayerPeerConnection {
     this._master?.send(JSON.stringify(msg));
   }
 
+  // The player ID is kept for the whole life of the tab (it survives page
+  // refreshes), so that a reconnection resumes the same identity and the
+  // master sees one player instead of one per reconnection.
+  private _uidKey(): string {
+    return 'player:' + this._roomID;
+  }
+
+  private _storedUID(): string {
+    try {
+      return sessionStorage.getItem(this._uidKey()) || '';
+    } catch (ex) {
+      console.log('cannot get the stored player ID', ex);
+      return '';
+    }
+  }
+
+  private _storeUID(id: string) {
+    try {
+      sessionStorage.setItem(this._uidKey(), id);
+    } catch (ex) {
+      console.log('cannot store the player ID', ex);
+    }
+  }
+
   async connect() {
+    // Drop the peer connection of a previous attempt, if any: the master
+    // replaces it when it sees the same player ID again.
+    this._master?.close();
+    this._master = undefined;
+
     const master = new PeerConnection();
+    this._master = master;
 
     const configP = new Promise<RTCConfiguration>((accept, reject) => {
       this._controlConn.onDisconnection = () => {
@@ -40,15 +70,19 @@ export class PlayerPeerConnection {
         if ( err ) {
           reject(msg.error);
         } else if ( w ) {
+          // Remember the ID, to resume the same identity on reconnection.
+          if ( w.player_id ) {
+            this._storeUID(w.player_id);
+          }
           accept(w.config);
         } else {
-          reject(`unknown message: %{msg}`);
+          reject(`unknown message: ${msg}`);
         }
       };
     })
 
     await this._controlConn.connect();
-    this._controlConn.send(new JoinRoom(this._roomID));
+    this._controlConn.send(new JoinRoom(this._roomID, this._storedUID()));
     const config = await configP;
 
     // newWebRTCDataConnection takes ownership of the control connection,
@@ -57,7 +91,6 @@ export class PlayerPeerConnection {
 
     master.onConnectionChange = (connected) => {
       if ( connected ) {
-        this._master = master;
         this.onConnectionChange(this._roomID);
       } else {
         this.onConnectionChange(false);
@@ -169,7 +202,12 @@ class ToPlayerConnection {
 
 // MasterPeerConnection handles all the connections from the master to all the players.
 export class MasterPeerConnection {
+  // The players with a working data channel, indexed by player ID.
   private _players = new Map<string, ToPlayerConnection>()
+  // All the live connections, including the ones still negotiating: a
+  // reconnecting player reuses its ID, so the old connection must be
+  // replaceable even if it never reached the connected state.
+  private _connections = new Map<string, ToPlayerConnection>();
   private _controlConn: Signaler;
   private _rtcConfig: RTCConfiguration = {};
 
@@ -215,10 +253,23 @@ export class MasterPeerConnection {
         this.onConnectionChange(welcome.room);
       } else if (newPlayer) {
         const id = newPlayer.player_id;
-        console.log(`player ${id} connecting`);
+        // A reconnecting player reuses its ID: replace the old connection,
+        // if any, so that the player is not duplicated.
+        const old = this._connections.get(id);
+        if ( old ) {
+          console.log(`player ${id} reconnecting, replacing the old connection`);
+          if ( this._players.get(id) === old ) {
+            this._players.delete(id);
+          }
+          old.close();
+          this.onPlayersChange(this._players.size);
+        } else {
+          console.log(`player ${id} connecting`);
+        }
         const s = new IDSignaler(this._controlConn, id);
         const c = new ToPlayerConnection(s, this._rtcConfig);
-        c.onPeerConnectionChange = (connected: boolean) => {
+        this._connections.set(id, c);
+        c.onPeerConnectionChange = (connected: boolean, terminal: boolean) => {
           if ( connected ) {
             console.log(`player ${id} connected`);
             this._players.set(id, c);
@@ -237,7 +288,14 @@ export class MasterPeerConnection {
               c.send(this._lastMarkers);
           } else {
             console.log(`player ${id} disconnected`);
-            this._players.delete(id);
+            // Only drop the entry if it still is this connection: a
+            // reconnected player may have already replaced it.
+            if ( this._players.get(id) === c ) {
+              this._players.delete(id);
+            }
+            if ( terminal && this._connections.get(id) === c ) {
+              this._connections.delete(id);
+            }
           }
             this.onPlayersChange(this._players.size);
         };
@@ -255,9 +313,10 @@ export class MasterPeerConnection {
 
   async close() {
     this._controlConn.close();
-    this._players.forEach((conn) => {
+    this._connections.forEach((conn) => {
       conn.close();
     })
+    this._connections.clear();
     this._players.clear();
   }
 

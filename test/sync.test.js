@@ -154,3 +154,28 @@ test('a player refresh reconnects and receives the map again', async () => {
   await player.wait(async () => (await playerMapSize(player)) !== null, 30000,
     'player did not receive the map again after the refresh')
 })
+
+test('a player refresh reconnects without duplicating the players count', async () => {
+  await createMap(master, 'refresh count test')
+
+  player = await newDriver()
+  await player.get(await playerURL(master))
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000, 'player did not receive the map')
+  await master.wait(async () => (await playersNum(master)) === '1', 15000, 'the player was not counted')
+
+  // Watch the counter while the player reconnects: the refreshed player
+  // resumes its identity (the ID is kept in the session storage), so the
+  // master must see one player, not one per reconnection.
+  let maxPlayers = 1
+  await player.navigate().refresh()
+  await player.wait(async () => {
+    const n = parseInt(await playersNum(master), 10)
+    if (!Number.isNaN(n)) {
+      maxPlayers = Math.max(maxPlayers, n)
+    }
+    return (await playerMapSize(player)) !== null
+  }, 30000, 'player did not receive the map again after the refresh')
+
+  expect(maxPlayers).toBe(1)
+  expect(await playersNum(master)).toBe('1')
+})
