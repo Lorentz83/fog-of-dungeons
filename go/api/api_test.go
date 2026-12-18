@@ -1,10 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -195,10 +199,7 @@ func TestGenID(t *testing.T) {
 	// secret, gets rejected).
 	seen := make(map[string]bool)
 	for i := 0; i < 10; i++ {
-		id, err := genID()
-		if err != nil {
-			t.Fatalf("genID() unexpected error: %v", err)
-		}
+		id := genID()
 		if len(id) < 4 {
 			t.Errorf("genID() = %q, want at least 4 characters", id)
 		}
@@ -209,17 +210,25 @@ func TestGenID(t *testing.T) {
 	}
 }
 
-func TestSignalerMasterRandFailure(t *testing.T) {
+func TestSignalerMasterRandFallback(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	srv := newTestServer(t, "/api/")
 
-	// Simulate a crypto/rand failure: generating a room ID or a secret
-	// must fail loudly, not fall back to a predictable value.
+	// Simulate a crypto/rand failure: the room must still be created with
+	// a best effort random fallback, not rejected, and the degradation
+	// must be logged rather than pass unnoticed.
 	oldRandRead := randRead
 	randRead = func(b []byte) (int, error) { return 0, errors.New("no entropy left") }
 	t.Cleanup(func() { randRead = oldRandRead })
+
+	var logs bytes.Buffer
+	log.SetOutput(&logs)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	// What a zero filled buffer, the old buggy fallback, would produce.
+	zeroSecret := base64.RawStdEncoding.EncodeToString(make([]byte, 25))
 
 	tests := []struct {
 		name string
@@ -236,20 +245,36 @@ func TestSignalerMasterRandFailure(t *testing.T) {
 				t.Fatalf("cannot write ControlRoom: %v", err)
 			}
 
-			var e protocol.Error
-			if err := wsjson.Read(ctx, c, &e); err != nil {
-				t.Fatalf("cannot read Error: %v", err)
+			var w protocol.WelcomeMaster
+			if err := wsjson.Read(ctx, c, &w); err != nil {
+				t.Fatalf("cannot read WelcomeMaster: %v", err)
 			}
-			if e.Error == "" {
-				t.Error("want a non empty error message")
+			if tt.msg.Room == "ab" && (w.Room == "ab" || len(w.Room) < 4) {
+				t.Errorf("short room ID should be regenerated, got %q", w.Room)
 			}
-
-			// The server closes the connection after the unrecoverable error.
-			var e2 protocol.Error
-			if err := wsjson.Read(ctx, c, &e2); err == nil {
-				t.Error("want the connection closed after the error, got another message instead")
+			if w.Secret == "" {
+				t.Error("want a non empty secret")
+			}
+			if w.Secret == zeroSecret {
+				t.Error("fallback secret must not be the predictable all-zero value")
 			}
 		})
+	}
+
+	if !strings.Contains(logs.String(), "math/rand") {
+		t.Error("want the crypto/rand failure to be logged")
+	}
+}
+
+func TestGenAuthFallback(t *testing.T) {
+	oldRandRead := randRead
+	randRead = func(b []byte) (int, error) { return 0, errors.New("no entropy left") }
+	t.Cleanup(func() { randRead = oldRandRead })
+
+	// A shared or deterministic fallback would hand every room the same
+	// secret: two calls must not return the same value.
+	if genAuth() == genAuth() {
+		t.Error("two secrets generated with the fallback must differ")
 	}
 }
 
