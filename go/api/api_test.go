@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -194,7 +195,10 @@ func TestGenID(t *testing.T) {
 	// secret, gets rejected).
 	seen := make(map[string]bool)
 	for i := 0; i < 10; i++ {
-		id := genID()
+		id, err := genID()
+		if err != nil {
+			t.Fatalf("genID() unexpected error: %v", err)
+		}
 		if len(id) < 4 {
 			t.Errorf("genID() = %q, want at least 4 characters", id)
 		}
@@ -202,6 +206,50 @@ func TestGenID(t *testing.T) {
 			t.Errorf("genID() returned %q twice", id)
 		}
 		seen[id] = true
+	}
+}
+
+func TestSignalerMasterRandFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	srv := newTestServer(t, "/api/")
+
+	// Simulate a crypto/rand failure: generating a room ID or a secret
+	// must fail loudly, not fall back to a predictable value.
+	oldRandRead := randRead
+	randRead = func(b []byte) (int, error) { return 0, errors.New("no entropy left") }
+	t.Cleanup(func() { randRead = oldRandRead })
+
+	tests := []struct {
+		name string
+		msg  protocol.ControlRoom
+	}{
+		{"generated room ID", protocol.ControlRoom{Room: "ab", Secret: "s3cr3t"}},
+		{"generated secret", protocol.ControlRoom{Room: "room1234", Secret: ""}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := dial(t, ctx, srv, "/api/master")
+
+			if err := wsjson.Write(ctx, c, tt.msg); err != nil {
+				t.Fatalf("cannot write ControlRoom: %v", err)
+			}
+
+			var e protocol.Error
+			if err := wsjson.Read(ctx, c, &e); err != nil {
+				t.Fatalf("cannot read Error: %v", err)
+			}
+			if e.Error == "" {
+				t.Error("want a non empty error message")
+			}
+
+			// The server closes the connection after the unrecoverable error.
+			var e2 protocol.Error
+			if err := wsjson.Read(ctx, c, &e2); err == nil {
+				t.Error("want the connection closed after the error, got another message instead")
+			}
+		})
 	}
 }
 
