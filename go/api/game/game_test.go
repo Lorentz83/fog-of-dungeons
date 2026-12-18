@@ -192,6 +192,82 @@ func TestRoomTimeout(t *testing.T) {
 	}
 }
 
+// TestRoomConcurrentAccess verifies that the room fields are always accessed
+// while holding the room lock. It is a regression test for a data race
+// between players joining and leaving, the master being replaced (as it
+// happens on reconnection), and the player and master lookups: without the
+// lock, go test -race detects a concurrent map read and write.
+func TestRoomConcurrentAccess(t *testing.T) {
+	ctx := context.Background()
+
+	p, err := NewPlace(time.Hour)
+	if err != nil {
+		t.Fatalf("NewPlace() unexpected error: %v", err)
+	}
+
+	_, master := socketPair(t, ctx)
+	ms, err := p.ControlRoom("room", "secret", master)
+	if err != nil {
+		t.Fatalf("ControlRoom() unexpected error: %v", err)
+	}
+	r := ms.room
+
+	const numConns = 4
+	conns := make([]*websocket.Conn, numConns)
+	for i := range conns {
+		_, conns[i] = socketPair(t, ctx)
+	}
+
+	const iterations = 100
+
+	var wg sync.WaitGroup
+
+	// Players continuously join and leave the room.
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < iterations; j++ {
+				s := r.addPlayer(conns[(i+j)%numConns])
+				r.dropPlayer(s)
+			}
+		}(i)
+	}
+
+	// The master is continuously replaced, as on reconnection.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for j := 0; j < iterations; j++ {
+			s, err := r.assignMaster("secret", master)
+			if err != nil {
+				t.Errorf("assignMaster() unexpected error: %v", err)
+				return
+			}
+			r.dropMaster(s)
+		}
+		// Leave a master in control, so the room deletion timer stays stopped
+		// and cannot fire after the test is completed.
+		if _, err := r.assignMaster("secret", master); err != nil {
+			t.Errorf("assignMaster() unexpected error: %v", err)
+		}
+	}()
+
+	// Lookups run concurrently with the mutations above.
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < iterations; j++ {
+				r.Player("p001")
+				r.Master()
+			}
+		}()
+	}
+
+	wg.Wait()
+}
+
 // The following helpers read the internal state of Place and room under the
 // proper lock. Tests must use them instead of accessing the fields directly:
 // the room deletion timer runs in a separate goroutine and would otherwise
