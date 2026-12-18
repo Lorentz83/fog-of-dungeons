@@ -189,6 +189,7 @@ async function initMaster() {
             zoomInBtn: document.getElementById('zoom_in') as HTMLButtonElement,
             zoomResetBtn: document.getElementById('zoom_reset') as HTMLButtonElement,
             zoomOutBtn: document.getElementById('zoom_out') as HTMLButtonElement,
+            zoomToFitBtn: document.getElementById('zoom_fit') as HTMLButtonElement,
         }
     );
     const painter = new Painter(mapContainer, panAndZoom);
