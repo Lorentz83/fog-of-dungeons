@@ -104,6 +104,11 @@ Not in any specific order:
 - Document command line flags.
 - Wire extra command line flags in Docker image.
 - Add more tests.
+- Room IDs are short and derived from the creation time, and joining as a
+  player requires no secret: anyone who guesses or brute-forces a room ID can
+  view the map. This is acceptable by design on a trusted network, but before
+  hosting a public instance room IDs should be longer and fully random, or
+  players should be required to know a join token.
 - Document the protocol between client and server.
 - Improve UX.
   - When the player enters in fullscreen, the map should rotate to match
