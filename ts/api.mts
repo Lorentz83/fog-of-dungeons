@@ -222,18 +222,19 @@ export class MasterPeerConnection {
           if ( connected ) {
             console.log(`player ${id} connected`);
             this._players.set(id, c);
-            // TODO there must be a race condition here because at this time the connection
-            // is not ready to send yet.
             c.onMessage = (msg: string) => {
               const o = JSON.parse(msg);
               this.onPlayerMessage(id, o);
             };
-            setTimeout( () => {
-              if ( this._lastMap != null )
-                c.send(this._lastMap);
-              if ( this._lastMarkers != null )
-                c.send(this._lastMarkers);
-            }, 200);
+            // Send the current state to the new player right away:
+            // PeerConnection.send queues the messages until the data
+            // channel is open, so they cannot be lost if the connection
+            // is not ready to send yet (this replaces a fixed delay, which
+            // was neither necessary nor reliable).
+            if ( this._lastMap != null )
+              c.send(this._lastMap);
+            if ( this._lastMarkers != null )
+              c.send(this._lastMarkers);
           } else {
             console.log(`player ${id} disconnected`);
             this._players.delete(id);
