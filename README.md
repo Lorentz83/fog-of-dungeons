@@ -60,6 +60,13 @@ podman run -p 8080:8080 ghcr.io/lorentz83/fog-of-dungeons:latest
 
 ## Tests
 
+The unit tests (Jest, jsdom) need Node.js only:
+
+```
+npm install
+npm run test:unit
+```
+
 The end to end UI tests use Selenium and Jest, and need Node.js and a local
 Chrome. They run against the server listening on the default port 8080, so
 an already running instance (e.g. a dev server) can be used. Otherwise
@@ -69,10 +76,11 @@ another terminal:
 ```
 ./docker-dev-server.sh
 npm install
-npm test
+npm run test:e2e
 ```
 
-Set `BASE_URL` to test a different server and `HEADFUL=1` to see the browser.
+`npm test` runs both. Set `BASE_URL` to test a different server and
+`HEADFUL=1` to see the browser.
 
 ## Known issues
 

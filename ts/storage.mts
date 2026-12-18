@@ -133,7 +133,8 @@ export class MapStorage {
             };
             request.onsuccess = (event) => {
                 const map = request.result as StoredMap;
-                if ( map === null ) {
+                // IndexedDB gives undefined, not null, for a missing key.
+                if ( map == null ) {
                     reject(`map ${mapID} not found`);
                     return;
                 }
@@ -158,6 +159,10 @@ export class MapStorage {
             };
             request.onsuccess = (event) => {
                 const mm = request.result;
+                if ( mm == null ) { // Undefined for a missing key.
+                    reject(`map ${mapID} not found`);
+                    return;
+                }
                 mm[layerType] = data;
                 const updateReq = os.put(mm);
                 updateReq.onerror =  (event) => {

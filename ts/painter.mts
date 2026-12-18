@@ -675,9 +675,12 @@ export class Painter {
     }
 
     private _saveUndo(el: string | PositionedMarker[] ) {
+        if ( this.maxUndo <= 0 ) {
+            return;
+        }
         this._undoList.push(el);
         if ( this._undoList.length > this.maxUndo ) {
-            this._undoList.slice(- this.maxUndo);
+            this._undoList = this._undoList.slice(- this.maxUndo);
         }
     }
     
