@@ -8,7 +8,12 @@ export class PeerConnection {
     private _data?: RTCDataChannel;
     private _pending: string[] = [];
 
-    onConnectionChange = (connected: boolean) => {};
+    // onConnectionChange is called with (true, false) as soon as the
+    // connection is established, with (false, false) on a transient
+    // disconnection (the connection may recover on its own), and with
+    // (false, true) when the connection is gone for good: the owner must
+    // release it.
+    onConnectionChange = (connected: boolean, terminal: boolean) => {};
     onMessage = (msg: any) => {};
 
     // Connect to webRTC following the perfect negotiation pattern.
@@ -123,16 +128,21 @@ export class PeerConnection {
               this._data = makeDataChannel(); // The polite peer creates the channel now.
             }
             this._peer = pc;
-            this.onConnectionChange(true);
+            this.onConnectionChange(true, false);
+            break;
+          case 'disconnected':
+            // May be a transient error: the connection is kept, it can
+            // recover on its own.
+            this.onConnectionChange(false, false);
             break;
           case 'failed':
-          case 'disconnected':
-            this.onConnectionChange(false);
+            // Not recoverable without an ICE restart, which we don't do.
+            this.onConnectionChange(false, true);
             break;
           case 'closed':
             this._peer = undefined;
             this._data = undefined;
-            this.onConnectionChange(false);
+            this.onConnectionChange(false, true);
             break;
         }
       };

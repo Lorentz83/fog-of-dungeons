@@ -131,9 +131,10 @@ class IDSignaler implements ISignaler{
 class ToPlayerConnection {
   private _signaler: IDSignaler;
   private _conn: PeerConnection
+  private _closed = false;
 
   onMessage = (msg: string) => {};
-  onPeerConnectionChange = (connected: boolean) => {};
+  onPeerConnectionChange = (connected: boolean, terminal: boolean) => {};
 
   constructor(s: IDSignaler, cfg: RTCConfiguration) {
     this._signaler = s;
@@ -141,12 +142,22 @@ class ToPlayerConnection {
     this._conn.connect(cfg, s, /* unpolite */false);
 
     this._conn.onMessage = (msg: any) => this.onMessage(msg);
-    this._conn.onConnectionChange = (connected: boolean) => {
-      this.onPeerConnectionChange(connected);
+    this._conn.onConnectionChange = (connected: boolean, terminal: boolean) => {
+      if ( terminal && !this._closed ) {
+        // The connection is gone for good: release the RTCPeerConnection
+        // and the listener on the control connection. Without this, both
+        // would leak for every player that ever joined the room.
+        this.close();
+      }
+      this.onPeerConnectionChange(connected, terminal);
     };
   }
 
   close() {
+    if ( this._closed ) {
+      return;
+    }
+    this._closed = true;
     this._signaler.close();
     this._conn.close();
   }
