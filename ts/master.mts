@@ -51,44 +51,47 @@ async function populateMapSelector(storage: MapStorage, select: HTMLSelectElemen
     }
 }
 
-// Handles the marker selectio and makes them draggable.
-// The drop is implemented at the receiver side.
-class MarkerDragAndDrop {
-    constructor(makerContainer: HTMLElement) {
-        const src = makerContainer.dataset.src!;
-        const width = Number(makerContainer.dataset.markerWidth);
-        const height = Number(makerContainer.dataset.markerHeight);
-        const cols = Number(makerContainer.dataset.cols);
-        const rows = Number(makerContainer.dataset.rows);
+// initializes the marker selector UI.
+// Populates the content of markerContainer with elements according to the specification 
+// in the data-* attributes.
+// Makes each marker draggable to the map (the map must implement the receiver of the drag).
+// Double click adds a marker in the center of the map.
+function initializeMarkerSelector(makerContainer: HTMLElement, painter: Painter) {
+    const src = makerContainer.dataset.src!;
+    const width = Number(makerContainer.dataset.markerWidth);
+    const height = Number(makerContainer.dataset.markerHeight);
+    const cols = Number(makerContainer.dataset.cols);
+    const rows = Number(makerContainer.dataset.rows);
 
-        for ( let j = 0 ; j < rows ; j++ ) {
-            for ( let i = 0 ; i < cols ; i++ ) {
-                const mm = document.createElement('div');
-                const x = i*width;
-                const y = j*height;
-                mm.style.width = width+'px';
-                mm.style.height = height+'px';
-                mm.style.backgroundImage = `url("${src}")`;
-                mm.style.backgroundPosition = `-${x}px -${y}px`;
+    for ( let j = 0 ; j < rows ; j++ ) {
+        for ( let i = 0 ; i < cols ; i++ ) {
+            const mm = document.createElement('div');
+            const x = i*width;
+            const y = j*height;
+            mm.style.width = width+'px';
+            mm.style.height = height+'px';
+            mm.style.backgroundImage = `url("${src}")`;
+            mm.style.backgroundPosition = `-${x}px -${y}px`;
 
-                mm.dataset.makerSrc = src;
-                mm.style.display = 'inline-block';
-                mm.style.cursor = 'grab';
-                mm.draggable = true;
-                mm.addEventListener('dragstart', (event) => {
-                    const config = new MarkerIcon({
-                        width: width,
-                        height: height,
-                        bgX: x,
-                        bgY: y,
-                        image: src,
-                    });
-                    event.dataTransfer!.setData('text/marker', JSON.stringify(config));
-                    console.log('dragstart', event.dataTransfer?.getData('text/marker'));
-                });
-                //mm.addEventListener("dragend", (event) => {});
-                makerContainer.append(mm);
-            }
+            mm.dataset.makerSrc = src;
+            mm.style.display = 'inline-block';
+            mm.style.cursor = 'grab';
+            mm.draggable = true;
+
+            const config = new MarkerIcon({
+                width: width,
+                height: height,
+                bgX: x,
+                bgY: y,
+                image: src,
+            });
+            mm.addEventListener('dragstart', (event) => {
+                event.dataTransfer!.setData('text/marker', JSON.stringify(config));
+            });
+            mm.addEventListener('dblclick', (event) =>{
+                painter.addMarker(config);
+            });
+            makerContainer.append(mm);
         }
     }
 }
@@ -375,7 +378,7 @@ async function initMaster() {
     };
     pagination.forceCheck();
 
-    const markerDranAndDrop = new MarkerDragAndDrop(document.querySelector('#makers-container') as HTMLElement)
+    initializeMarkerSelector(document.querySelector('#makers_container') as HTMLElement, painter);
 
     const newMapDialog = new NewMapDialog();
     newMapDialog.onAccept = async (name: string, img: Blob, color: string) : Promise<void> => {

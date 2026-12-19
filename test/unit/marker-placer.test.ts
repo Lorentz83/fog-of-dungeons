@@ -117,7 +117,7 @@ describe('MarkerPlacer', () => {
         el.dispatchEvent(new MouseEvent('pointerdown', { buttons: 1, clientX: 250, clientY: 250 }))
         el.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: 260, clientY: 255 }))
 
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        document.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }))
 
         const list = placer.getList()
         expect(list.length).toBe(2)

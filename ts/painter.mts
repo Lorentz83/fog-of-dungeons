@@ -75,10 +75,19 @@ class LiveMarker {
         
         let old: PositionedMarker
         let held = {x: 0, y: 0};
+        let moving = false;
+
+        this._target.addEventListener('contextmenu', (ev)=>{ // right click
+            ev.preventDefault()
+            old = this.toJSON();
+            this.delete();
+            onChange(old, this, true);
+        });
         this._target.addEventListener('pointerdown', (ev)=>{
             if (ev.buttons != 1)
                 return;
             ev.preventDefault();            
+            moving = true;
             this._target!.setPointerCapture(ev.pointerId);
             held = relativeCoordinates(this._target!, ev.clientX, ev.clientY, this._zoomFactor);
             old = this.toJSON();
@@ -94,6 +103,11 @@ class LiveMarker {
         });
         this._target.addEventListener('pointerup', (ev)=>{
             // Pointerup doesn't have buttons.
+            // Without trackign this the marker would jump on a middle click because
+            // held and old are nit initialized.
+            if ( !moving )
+                return;
+            moving = false;
             const point = relativeCoordinates(this._container, ev.clientX, ev.clientY, this._zoomFactor);
             const x = point.x - held.x;
             const y = point.y - held.y;
@@ -139,8 +153,8 @@ export class MarkerPlacer {
         this._container = container;
         this._container.style.overflow = 'hidden';
 
-        document.addEventListener('keydown', (ev)=>{
-            if ( this._makerDragged != null && ev.key == ' ') {
+        document.addEventListener('keyup', (ev)=>{
+            if ( this._makerDragged != null && ev.key == ' ' ) {
                 ev.preventDefault();
                 const cfg = this._makerDragged.config;
                 this.add(cfg, {x: cfg.x, y: cfg.y})
