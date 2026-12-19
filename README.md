@@ -123,3 +123,15 @@ Not in any specific order:
   - Get some better ideas of scalability.
   - Consider how to protect from abuses.
 
+## License
+
+Fog of Dungeons is licensed under the GNU General Public License
+version 3, see [LICENSE](LICENSE) for the full text. The licenses of
+the third-party libraries statically linked in the binary are collected
+in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The source code is available at
+<https://github.com/Lorentz83/fog-of-dungeons>. The container images
+published on ghcr.io are built from that repository: the images tagged
+`git-<sha>` are built exactly from the commit `<sha>`.
+
