@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -42,6 +43,29 @@ func dial(t *testing.T, ctx context.Context, srv *httptest.Server, path string) 
 	}
 	t.Cleanup(func() { c.CloseNow() })
 	return c
+}
+
+// syncedWriter collects the output of the global logger.
+//
+// The handlers of the test server outlive the subtest which opened the
+// connection (a hijacked connection is not waited on by httptest.Server),
+// so they keep writing after the test reads what has been collected: a
+// plain bytes.Buffer would be a data race.
+type syncedWriter struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (w *syncedWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.buf.Write(p)
+}
+
+func (w *syncedWriter) String() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.buf.String()
 }
 
 func TestSignalerRouting(t *testing.T) {
@@ -223,7 +247,7 @@ func TestSignalerMasterRandFallback(t *testing.T) {
 	randRead = func(b []byte) (int, error) { return 0, errors.New("no entropy left") }
 	t.Cleanup(func() { randRead = oldRandRead })
 
-	var logs bytes.Buffer
+	var logs syncedWriter
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 
