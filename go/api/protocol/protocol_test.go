@@ -75,7 +75,9 @@ func TestSendable(t *testing.T) {
 		ts.WriteString("}\n\n")
 	}
 
-	t.Errorf("typescript classes:\n\n%s", ts.String())
+	// The typescript definitions are only informational output for the
+	// developer, not an assertion: log them instead of failing the test.
+	t.Logf("typescript classes:\n\n%s", ts.String())
 }
 
 func TestReceivable(t *testing.T) {

@@ -50,19 +50,37 @@ You can use any other STUN or TURN server, a TURN server is needed when a
 direct connection between the peers cannot be established (some strict
 firewalls or NATs).
 
+### Using podman or docker
+
+You run the latest public image with
+
+```
+podman run -p 8080:8080 ghcr.io/lorentz83/fog-of-dungeons:latest
+```
+
 ## Tests
 
-The end to end UI tests use Selenium and Jest, and need Node.js and a local
-Chrome. Start a dev server on port 8081 (Docker or Podman required), then
-run the tests from another terminal:
+The unit tests (Jest, jsdom) need Node.js only:
 
 ```
-port=127.0.0.1:8081 ./docker-dev-server.sh
 npm install
-npm test
+npm run test:unit
 ```
 
-Set `BASE_URL` to test a different server and `HEADFUL=1` to see the browser.
+The end to end UI tests use Selenium and Jest, and need Node.js and a local
+Chrome. They run against the server listening on the default port 8080, so
+an already running instance (e.g. a dev server) can be used. Otherwise
+start a dev server (Docker or Podman required), then run the tests from
+another terminal:
+
+```
+./docker-dev-server.sh
+npm install
+npm run test:e2e
+```
+
+`npm test` runs both. Set `BASE_URL` to test a different server and
+`HEADFUL=1` to see the browser.
 
 ## Known issues
 
@@ -85,9 +103,13 @@ Not in any specific order:
 
 - Document command line flags.
 - Wire extra command line flags in Docker image.
-- Add tests.
+- Add more tests.
+- Room IDs are short and derived from the creation time, and joining as a
+  player requires no secret: anyone who guesses or brute-forces a room ID can
+  view the map. This is acceptable by design on a trusted network, but before
+  hosting a public instance room IDs should be longer and fully random, or
+  players should be required to know a join token.
 - Document the protocol between client and server.
-- Publish the docker image on some public repository.
 - Improve UX.
   - When the player enters in fullscreen, the map should rotate to match
     the display orientation.
@@ -96,9 +118,8 @@ Not in any specific order:
     discover or use.
 - Add privacy policy page and links to github project.
 - Add the license header in the files.
-- Migrate from client-server protocol to p2p using websockets.
 - Consider if hosting a public instance.
   - Check resource requirements.
   - Get some better ideas of scalability.
   - Consider how to protect from abuses.
-  - More likely to happen after switching to p2p protocol.
+

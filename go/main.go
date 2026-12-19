@@ -25,7 +25,7 @@ var (
 	uiFS embed.FS
 
 	dev        = flag.Bool("dev", false, "enable development mode by serving html files from filesystem")
-	listen     = flag.String("listen", "0.0.0.0:9837", "socket to listen for")
+	listen     = flag.String("listen", "0.0.0.0:8080", "socket to listen for")
 	expiration = flag.Duration("cache_expiration", 30*time.Minute, "after how much time of inactivity a game room is deleted")
 	httpCache  = flag.Duration("http_cache", 30*time.Minute, "the HTTP max age for static files. Unused if --dev is set")
 

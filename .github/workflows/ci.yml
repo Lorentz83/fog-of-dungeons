@@ -1,0 +1,140 @@
+# Continuous integration.
+#
+# Three jobs, all independent and run in parallel:
+#  - go:     vet and unit tests (with the race detector).
+#  - e2e:    Selenium UI tests against a locally built server.
+#  - docker: build the production container image, and push it to the
+#            GitHub Container Registry (ghcr.io/<owner>/fog-of-dungeons,
+#            tagged latest and git-<sha>) on pushes to the default branch,
+#            only after the go and e2e jobs passed.
+#
+# The go:embed directive in main.go requires the typescript output to exist,
+# therefore both go and e2e compile the typescript before touching Go.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go vet and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
+      - name: Compile typescript
+        run: npx -y -p typescript tsc -p ts/tsconfig.json
+
+      - name: Vet
+        working-directory: go
+        run: go vet ./...
+
+      - name: Test
+        working-directory: go
+        run: go test -race ./...
+
+  e2e:
+    name: End to end UI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+
+      - name: Compile typescript
+        run: npx -y -p typescript tsc -p ts/tsconfig.json
+
+      - name: Build server
+        working-directory: go
+        run: go build -o ../fog-of-dungeons .
+
+      - name: Start server
+        run: |
+          ./fog-of-dungeons --listen=127.0.0.1:8080 &
+          echo $! > server.pid
+
+      - name: Wait for the server to be up
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && exit 0
+            sleep 1
+          done
+          echo "server did not start" >&2
+          exit 1
+
+      - name: Run tests
+        env:
+          BASE_URL: http://127.0.0.1:8080/
+        run: |
+          npm ci
+          npm test
+
+      - name: Stop server
+        if: always()
+        run: kill "$(cat server.pid)" || true
+
+  docker:
+    name: Docker image build
+    # The image is published only if all the other jobs pass.
+    needs: [go, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      # The image name follows the owner of the repository running the
+      # workflow, so the same file publishes to the right namespace
+      # (ghcr.io/<owner>/fog-of-dungeons) both from forks and upstream.
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/fog-of-dungeons
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=git-
+
+      # Login is skipped on pull requests: fork PRs run with a read-only
+      # GITHUB_TOKEN, and they only build the image without pushing anyway.
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Push only on pushes to the default branch, build only on PRs.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

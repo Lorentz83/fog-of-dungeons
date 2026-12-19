@@ -7,7 +7,7 @@ class LiveMarker {
     private _target: HTMLDivElement | null;
     readonly config: PositionedMarker;
     
-    constructor(container: HTMLDivElement, config: PositionedMarker) {
+    constructor(container: HTMLDivElement, private _zoomFactor: ZoomFactor, config: PositionedMarker) {
         this.config = config;
 
         this._container = container;
@@ -80,7 +80,7 @@ class LiveMarker {
                 return;
             ev.preventDefault();            
             this._target!.setPointerCapture(ev.pointerId);
-            held = relativeCoordinates(this._target!, ev.clientX, ev.clientY);
+            held = relativeCoordinates(this._target!, ev.clientX, ev.clientY, this._zoomFactor);
             old = this.toJSON();
             this._target!.style.transition = 'unset'; // Disable transition on movement.
         });
@@ -88,13 +88,13 @@ class LiveMarker {
             if (ev.buttons != 1)
                 return;
             ev.preventDefault();
-            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY);
+            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY, this._zoomFactor);
             this._move(point.x - held.x, point.y - held.y);
             onChange(old, this, false);
         });
         this._target.addEventListener('pointerup', (ev)=>{
             // Pointerup doesn't have buttons.
-            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY);
+            const point = relativeCoordinates(this._container, ev.clientX, ev.clientY, this._zoomFactor);
             const x = point.x - held.x;
             const y = point.y - held.y;
             this._move(x, y);
@@ -135,7 +135,7 @@ export class MarkerPlacer {
     
     private _makerDragged?: LiveMarker | null;
 
-    constructor(container: HTMLDivElement) {
+    constructor(container: HTMLDivElement, private _zoomFactor: ZoomFactor = noZoom) {
         this._container = container;
         this._container.style.overflow = 'hidden';
 
@@ -227,7 +227,7 @@ export class MarkerPlacer {
             cfg.y = Math.round( y / 2 - cfg.height / 2);
         }
 
-        const m = new LiveMarker(this._container, cfg);
+        const m = new LiveMarker(this._container, this._zoomFactor, cfg);
         this._markers.set(cfg.id, m);
         this._makeDraggable(m);
         this.onMarkerChange(old, this.getList());
@@ -274,7 +274,7 @@ export class MarkerPlacer {
             if ( m ) {
                 m.update(cfg);
             } else {
-                m = new LiveMarker(this._container, cfg);
+                m = new LiveMarker(this._container, this._zoomFactor, cfg);
                 if ( draggable ) {
                     this._makeDraggable(m);
                 }
@@ -480,7 +480,7 @@ export class Painter {
         this._canvasFog.element.style.opacity = ''+val;
     }
 
-    constructor(mapContainer: HTMLDivElement) {
+    constructor(mapContainer: HTMLDivElement, zoomFactor: ZoomFactor = noZoom) {
 
         mapContainer.addEventListener('dragover', (event) => {
             event.preventDefault();
@@ -492,7 +492,7 @@ export class Painter {
                 return;
             const m = JSON.parse(d) as MarkerIcon;
             console.log('mapContainer drop', m, event)
-            const pos = relativeCoordinates(mapContainer, event.clientX - m.width/2, event.clientY - m.height/2);
+            const pos = relativeCoordinates(mapContainer, event.clientX - m.width/2, event.clientY - m.height/2, zoomFactor);
             this._markerPlacer.add(m, pos)
         });
 
@@ -511,7 +511,7 @@ export class Painter {
         markerContainer.style.left = '0';
         markerContainer.style.right = '0';
 
-        this._markerPlacer = new MarkerPlacer(markerContainer);
+        this._markerPlacer = new MarkerPlacer(markerContainer, zoomFactor);
         
         mapContainer.style.position = 'relative';
         mapContainer.style.cursor = 'crosshair';
@@ -545,7 +545,7 @@ export class Painter {
                 return;
             this._canvasFog.element.setPointerCapture(ev.pointerId);
             
-            const point = relativeCoordinates(ev.currentTarget as HTMLElement, ev.clientX, ev.clientY);
+            const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
 
             this._cursor.move(point.x, point.y);
             if (ev.buttons != 1)
@@ -558,7 +558,7 @@ export class Painter {
 
             if (ev.buttons != 1)
                 return;
-            const point = relativeCoordinates(ev.currentTarget as HTMLElement, ev.clientX, ev.clientY);
+            const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
             this._saveFogUndo();
             this.defog(point.x, point.y);
         });
@@ -675,9 +675,12 @@ export class Painter {
     }
 
     private _saveUndo(el: string | PositionedMarker[] ) {
+        if ( this.maxUndo <= 0 ) {
+            return;
+        }
         this._undoList.push(el);
         if ( this._undoList.length > this.maxUndo ) {
-            this._undoList.slice(- this.maxUndo);
+            this._undoList = this._undoList.slice(- this.maxUndo);
         }
     }
     
@@ -731,15 +734,184 @@ export class Painter {
     }
 }
 
-function relativeCoordinates(obj: HTMLElement, x: number, y: number) {
+
+interface ZoomFactor {
+    get zoom():number
+}
+
+const noZoom = new class implements ZoomFactor {
+    get zoom(): number {
+        return 1;    
+    }
+}
+
+export interface PanAndZoomConfig {
+    pan: HTMLDivElement // The container, which will have scrollbars when needed.
+    zoomable: HTMLElement // The content that will be zoomed.
+
+    // Optional. Ideally buttons, but it simply attaches a click listener.
+    zoomInBtn?: HTMLElement
+    zoomResetBtn?: HTMLElement
+    zoomOutBtn?: HTMLElement
+}
+
+// Allows custom pan and zoom of an element within a container.
+//
+// The zoom can be changed by control + mouse wheel, pinch and zoom, or (optionally) 
+// by button clicks registered by the constructor.
+// The pan (scrolling wihtin the container) can be done my middle click and drag 
+// and standard browser interactions. 
+export class PanAndZoom implements ZoomFactor {
+    private _pan: HTMLDivElement;
+    private _zoomable: HTMLElement;
+    private _zoom = 1;
+
+    // Touchpad events are faster, so we can zoom less for each event.
+    // Mouse wheel events are slower, so we need to zoom more to achieve the same "final spped".       
+    private _zoomFineDelta = .01; // For fine zoom (toucpad)
+    private _zoomCoarseDelta = .1; // For coarse zoom (buttons and mouse wheel) 
+    
+    // pan is the container, where scollbar is enabled.
+    // zoomable is the content that can be zoomed.
+    constructor(cfg: PanAndZoomConfig) {
+        this._pan = cfg.pan;
+        this._zoomable = cfg.zoomable;
+        this._pan.addEventListener('wheel', ev => this.onWheel(ev) );
+
+        let oldPos = new Point(0, 0);
+        this._pan.addEventListener('pointerdown', ev => {
+            if ( ev.buttons != 4 ) {
+                return;
+            }
+            ev.preventDefault();
+            oldPos = relativeCoordinates(this._pan, ev.clientX, ev.clientY);
+        });
+        this._pan.addEventListener('pointermove', ev => {
+            if ( ev.buttons != 4 ) {
+                return;
+            }
+            ev.preventDefault();
+            const pos = relativeCoordinates(this._pan, ev.clientX, ev.clientY);
+            const d = oldPos.sub(pos);
+            this._pan.scrollTop += d.y;
+            this._pan.scrollLeft += d.x;
+            oldPos = pos;
+        });
+
+        // Optional event listeners.
+        if ( cfg.zoomInBtn ) {
+            cfg.zoomInBtn.addEventListener('click', () => this._zoomIn(this.centerPanCoordinates(), this._zoomCoarseDelta) );
+        }
+        if ( cfg.zoomOutBtn ) {
+            cfg.zoomOutBtn.addEventListener('click', () => this._zoomOut(this.centerPanCoordinates(), this._zoomCoarseDelta) );
+        }
+        if ( cfg.zoomResetBtn ) {
+            cfg.zoomResetBtn.addEventListener('click', () => this._zoomAndPan(this.centerPanCoordinates(), 1) );
+        }
+    }
+
+    private onWheel(ev: WheelEvent) {
+        if ( ev.ctrlKey ) { // This includes pinch zoom on touchpad.
+            ev.preventDefault();
+
+            let delta = this._zoomFineDelta;
+            if ( ev.deltaMode == ev.DOM_DELTA_LINE ) { // This is likely a mouse.
+                delta = this._zoomCoarseDelta;
+            }
+            const panCoordinates = relativeCoordinates(this._pan, ev.clientX, ev.clientY)
+            if ( ev.deltaY < 0) {
+                this._zoomIn(panCoordinates, delta)
+            } else if ( ev.deltaY > 0) {
+                this._zoomOut(panCoordinates, delta)
+            }
+        }
+    }
+
+    private centerPanCoordinates() {
+        const r = this._pan.getBoundingClientRect();
+        return new Point(r.width / 2, r.height / 2);
+    }
+
+    private _zoomOut(panCoordinates: Point, delta: number) {
+        const noScrollBars = ( this._pan.scrollHeight <= this._pan.clientHeight && 
+                        this._pan.scrollWidth <= this._pan.clientWidth )
+        if ( noScrollBars || this._zoom < .3 ) {
+            // noScrollBars deosn't work well on firefox 161 because it doesn't remove the scrollbars on zooming out.
+            // So we add a hard limit.
+            return;
+        }
+        this._zoomAndPan(panCoordinates, this._zoom - delta);
+    }
+
+    private _zoomIn(panCoordinates: Point, delta: number) {
+        if ( this.zoom > 3 ) { // Pretty arbirary limit.
+            return;
+        }
+        this._zoomAndPan(panCoordinates, this._zoom + delta);
+    }
+
+    private _zoomAndPan(panCoordinates: Point, newZoom: number) {
+        const scroll = new Point(this._pan.scrollLeft, this._pan.scrollTop);
+         // This is the coordinates of the mouse relative to the whole area in the pan element.
+        const oldP = panCoordinates.add(scroll);
+        // This is where oldP will land after the zoom. We transform it twice, back to the current zoom and to the new zoom.
+        const newP = oldP.mult( newZoom / this.zoom );
+        // This is how the point will move. Hence how we have to adjust the scroll to keep it still.
+        const delta = newP.sub(oldP);
+
+        this._pan.scrollTop += delta.y
+        this._pan.scrollLeft += delta.x
+
+        this._zoom = newZoom;
+        this._zoomable.style.zoom = '' + this._zoom;
+    }
+
+    get zoom():number {
+        return this._zoom
+    }
+}
+
+function relativeCoordinates(obj: HTMLElement, x: number, y: number, zoomFactor: number | ZoomFactor = 1) {
     const styling = getComputedStyle(obj);
     const topBorder = + styling.getPropertyValue('border-top-width').slice(0,-2);
     const leftBorder = + styling.getPropertyValue('border-left-width').slice(0,-2);
 
     const rect = obj.getBoundingClientRect();
 
-    return {
-        x : x - rect.left - leftBorder, 
-        y : y - rect.top - topBorder
-    };
+    const zf = ( typeof zoomFactor === 'number' ) ? zoomFactor : zoomFactor.zoom;
+
+    return new Point(
+        ( x - rect.left - leftBorder ) / zf, 
+        ( y - rect.top - topBorder ) / zf,
+    );
+}
+
+
+class Point {
+    x: number;
+    y: number;
+
+    constructor(a: {x:number, y:number} | number, b: number | undefined = undefined) {
+        if ( typeof a === 'number' ) {
+            if ( typeof b === 'number' ) {
+                this.x = a;
+                this.y = b;
+            } else {
+                throw new Error("pointer class: cannot mix object and number parameters in constructor");
+            }
+        } else {
+            this.x = a.x;
+            this.y = a.y
+        }
+    }
+
+    mult(v: number): Point {
+        return new Point(this.x * v, this.y * v);
+    }
+    add(v: Point): Point {
+        return new Point(this.x + v.x, this.y + v.y);
+    }
+    sub(v: Point): Point {
+        return new Point(this.x - v.x, this.y - v.y);
+    }
 }

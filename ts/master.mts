@@ -4,8 +4,7 @@
 import { MasterPeerConnection } from "./api.mjs"
 import { PositionedMarker, MarkerIcon, KeepAwake, SnackBar} from "./common.mjs"
 import { MapStorage, StoredMap } from "./storage.mjs"
-import { Painter } from "./painter.mjs"
-
+import { Painter, PanAndZoom } from "./painter.mjs"
 
 const keepAwake = new KeepAwake();
 const snackBar = new SnackBar();
@@ -202,7 +201,15 @@ async function initMaster() {
     // right away, otherwise early user interactions are lost.
     const storagePromise = MapStorage.init();
     const mapContainer = document.getElementById('map_container') as HTMLDivElement;
-    const painter = new Painter(mapContainer);
+    const panAndZoom = new PanAndZoom({
+            pan: document.getElementById('zoomable') as HTMLDivElement,
+            zoomable: mapContainer,
+            zoomInBtn: document.getElementById('zoom_in') as HTMLButtonElement,
+            zoomResetBtn: document.getElementById('zoom_reset') as HTMLButtonElement,
+            zoomOutBtn: document.getElementById('zoom_out') as HTMLButtonElement,
+        }
+    );
+    const painter = new Painter(mapContainer, panAndZoom);
 
     const mapList = document.getElementById('map_list') as HTMLElement;
     const mapSelector = document.getElementById('map_selector') as HTMLSelectElement;
