@@ -3,3 +3,4 @@
 /go/fogofdungeons
 node_modules/
 /TODO.local.md
+.DS_Store
