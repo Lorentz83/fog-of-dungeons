@@ -747,12 +747,14 @@ const noZoom = new class implements ZoomFactor {
 
 export interface PanAndZoomConfig {
     pan: HTMLDivElement // The container, which will have scrollbars when needed.
-    zoomable: HTMLElement // The content that will be zoomed.
+    zoomable: HTMLElement // The content that will be zoomed. It should be the only child of pan.
 
     // Optional. Ideally buttons, but it simply attaches a click listener.
     zoomInBtn?: HTMLElement
     zoomResetBtn?: HTMLElement
     zoomOutBtn?: HTMLElement
+    zoomToFitBtn?: HTMLElement
+    fullscreenBtn?: HTMLElement
 }
 
 // Allows custom pan and zoom of an element within a container.
@@ -808,6 +810,21 @@ export class PanAndZoom implements ZoomFactor {
         if ( cfg.zoomResetBtn ) {
             cfg.zoomResetBtn.addEventListener('click', () => this._zoomAndPan(this.centerPanCoordinates(), 1) );
         }
+        if ( cfg.zoomToFitBtn ) {
+            cfg.zoomToFitBtn.addEventListener('click', () => this.zoomToFit() );
+        }
+
+        if ( cfg.fullscreenBtn ) {
+            cfg.fullscreenBtn.addEventListener('click', () => this._pan.requestFullscreen() );
+            this._pan.addEventListener('fullscreenchange', () => {
+                if (document.fullscreenElement) { // entering fullscreen.
+                    this.zoomToFit();
+                    // TODO: here we could center the image in a flexbox.
+                    // but the zoom wouldn't be centered anymore under the cursor, because the scroll is adjusted
+                    // with the assumption that the image keeps the top left corner in a fixed position.
+                }
+            });
+        }
     }
 
     private onWheel(ev: WheelEvent) {
@@ -832,6 +849,28 @@ export class PanAndZoom implements ZoomFactor {
         return new Point(r.width / 2, r.height / 2);
     }
 
+    zoomToFit() {
+        const box = this._pan.getBoundingClientRect();
+
+        const availableSpace = new Point(box.width, box.height);
+        const styling = getComputedStyle(this._pan);
+        availableSpace.x -= +styling.getPropertyValue('padding-left').slice(0,-2);
+        availableSpace.x -= +styling.getPropertyValue('padding-right').slice(0,-2);
+        availableSpace.y -= +styling.getPropertyValue('padding-top').slice(0,-2);
+        availableSpace.y -= +styling.getPropertyValue('padding-bottom').slice(0,-2);
+
+        const content = this._zoomable.getBoundingClientRect();
+        const objSize = new Point(content.width, content.height).div(this._zoom); // Reverse zoom to get the real size.
+
+        const w = availableSpace.x / objSize.x;
+        const h = availableSpace.y / objSize.y;
+        const zoom = Math.min(w, h);
+
+        console.log("w", box.width, content.width / this.zoom, w, zoom)
+        console.log("h" ,box.height, content.height/ this.zoom, h, zoom)
+        this._zoomAndPan(new Point(box.width/2, box.height/2), zoom);
+    }
+
     private _zoomOut(panCoordinates: Point, delta: number) {
         const noScrollBars = ( this._pan.scrollHeight <= this._pan.clientHeight && 
                         this._pan.scrollWidth <= this._pan.clientWidth )
@@ -851,6 +890,7 @@ export class PanAndZoom implements ZoomFactor {
     }
 
     private _zoomAndPan(panCoordinates: Point, newZoom: number) {
+        console.log('newzoon', newZoom)
         const scroll = new Point(this._pan.scrollLeft, this._pan.scrollTop);
          // This is the coordinates of the mouse relative to the whole area in the pan element.
         const oldP = panCoordinates.add(scroll);
@@ -907,6 +947,9 @@ class Point {
 
     mult(v: number): Point {
         return new Point(this.x * v, this.y * v);
+    }
+    div(v: number): Point {
+        return new Point(this.x / v, this.y / v);
     }
     add(v: Point): Point {
         return new Point(this.x + v.x, this.y + v.y);

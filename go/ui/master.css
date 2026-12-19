@@ -46,89 +46,6 @@ button {
   }
 }
 
-#edit_page {
-  --sidebar-open: 18em;
-  --marker-size: 3rem;
-  --sidebar-closed: var(--marker-size);
-  --sidebar-border: 5px;
-  --sidebar-content: calc(var(--sidebar-open) - var(--marker-size) - var(--sidebar-border) );
-
-  min-height: 100vh;
-  display: flex;
-
-  #side_bar {
-    margin-left: 0;
-    box-shadow: 0 0 10px black;
-    transition: width 0.2s ease-in-out;
-    min-height: 100%;
-    background-color: wheat;
-    box-sizing: border-box;
-    width: var(--sidebar-closed);
-    overflow: hidden;
-    position: relative;
-
-    &:has(details:open) {
-      width: var(--sidebar-open);
-    }
-    h2 {
-      font-weight: bold;
-      font-size: 1rem;
-      margin: 0 0 0.3em 0;
-    }
-
-    details {
-      width: var(--sidebar-content);
-      summary {
-        width: var(--marker-size);
-      }
-      summary > svg {
-        display: block;
-        width: var(--marker-size);
-        height: var(--marker-size);
-        cursor: pointer;
-      }
-      &:open summary > svg {
-        background-color: rgba(0, 0, 0, 0.2);
-      }
-      & > div {
-        border-left: var(--sidebar-border) solid rgba(0, 0, 0, 0.2);;
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: var(--marker-size);
-        /* width here is required to avoid reflowing the during the open and close animation
-           but it prevents reflow when the scrollbar appears.
-           So let's go for a beefy padding, which shoudl cover the scrollbar width in most platforms. */
-        width: var(--sidebar-content);
-        padding: 9px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-    }
-    summary::marker {
-      content: "";
-    }
-
-    hr {
-      width: 100%;
-    }
-    label {
-      display: block;
-      width: 100%;
-      margin-bottom: 1ex;
-      input,
-      select {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-      }
-    }
-  }
-}
-
-
 #makers-container {
   overflow-y: auto;
   border: 2px inset #eee;
@@ -158,33 +75,7 @@ button {
 
 body.edit_mode {
   #edit_page {
-    max-height: 100vh;
-    height: 100vh;
-    max-width: 100vw;
-    width: 100vw;
     display: grid;
-    grid-template-columns: min-content 1fr;
-    grid-template-rows: min-content 1fr min-content;
-    grid-template-areas: "header header"
-      "sidebar map"
-      "footer footer";
-    
-    header {
-      grid-area: header;
-    }
-    #side_bar {
-      grid-area: sidebar;
-      overflow-y: auto;
-    }
-    #zoomable {
-      overflow: auto;
-      scrollbar-gutter: stable;
-      grid-area: map;
-      padding: 20px;
-    }
-    footer {
-      grid-area: footer;
-    }
   }
 
   #landing_page {
