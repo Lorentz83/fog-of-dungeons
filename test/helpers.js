@@ -110,6 +110,21 @@ async function markerCount(driver) {
     `return [...document.querySelectorAll('#map_container .marker')].filter(m => m.isConnected).length`)
 }
 
+// Selects the given map in the sidebar map switcher.
+// The option label is used instead of innerText because the section may be
+// collapsed, and innerText of a non-rendered element is empty.
+async function switchMap(driver, title) {
+  await driver.wait(async () => await driver.executeScript(`
+    const sel = document.getElementById('map_selector');
+    const opt = [...sel.options].find(o => o.label === arguments[0]);
+    if (!opt) return false;
+    if (sel.value !== opt.value) {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    return true;`, title), 10000, `map "${title}" not found in the selector`)
+}
+
 // Returns the current zoom factor of the master map.
 async function mapZoom(driver) {
   return driver.executeScript(
@@ -139,6 +154,7 @@ module.exports = {
   dropMarker,
   fogPixel,
   markerCount,
+  switchMap,
   mapZoom,
   playersNum,
   openMapEditSection,

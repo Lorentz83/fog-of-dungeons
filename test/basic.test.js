@@ -12,6 +12,8 @@ const {
   dropMarker,
   fogPixel,
   markerCount,
+  roomID,
+  switchMap,
 } = require('./helpers')
 const { bigPNG } = require('./bigimage')
 
@@ -116,4 +118,41 @@ test('large map images are scaled down to the maximum size', async () => {
   size = await driver.executeScript(
     `const c = document.querySelectorAll('#map_container canvas')[0]; return [c.width, c.height]`)
   expect(size).toEqual([682, 1024])
+})
+
+test('Map switcher swaps maps preserving their state and the room', async () => {
+  await createMap(driver, 'switchable A')
+
+  // Customize map A: defog a spot and drop a marker.
+  await defogSpot(driver, 50, 50)
+  await driver.wait(async () => (await fogPixel(driver, 50, 50))[3] === 0, 10000, 'defog did not happen')
+  await dropMarker(driver, 80, 90)
+  await driver.wait(async () => (await markerCount(driver)) === 1, 10000, 'marker was not added')
+  // Give the debounced fog save (500ms) time to commit.
+  await driver.sleep(1000)
+
+  // Go back to the landing page and create map B (same browser, same storage).
+  await driver.navigate().back()
+  await driver.navigate().back()
+  await driver.wait(async () => !(await driver.getCurrentUrl()).includes('#map='), 10000)
+  await createMap(driver, 'switchable B')
+  const room = await roomID(driver)
+  expect(room).toBeTruthy()
+
+  // Map B is fully fogged and has no markers.
+  expect((await fogPixel(driver, 50, 50))[3]).toBe(255)
+  expect(await markerCount(driver)).toBe(0)
+
+  // Swap to map A from the sidebar: its state is restored and the room
+  // (hence the connected players) is preserved.
+  await switchMap(driver, 'switchable A')
+  await driver.wait(async () => (await fogPixel(driver, 50, 50))[3] === 0, 10000, 'map A fog was not restored')
+  await driver.wait(async () => (await markerCount(driver)) === 1, 10000, 'map A markers were not restored')
+  expect(await roomID(driver)).toBe(room)
+
+  // Swap back to map B: its state is untouched too.
+  await switchMap(driver, 'switchable B')
+  await driver.wait(async () => (await fogPixel(driver, 50, 50))[3] === 255, 10000, 'map B fog was not restored')
+  await driver.wait(async () => (await markerCount(driver)) === 0, 10000, 'map B markers were not restored')
+  expect(await roomID(driver)).toBe(room)
 })
