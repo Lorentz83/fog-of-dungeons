@@ -44,7 +44,7 @@ test('Initial map list is empty', async () => {
 })
 
 test('Map list correctly populated', async () => {
-  expect((await driver.findElements(By.css('#map_list li'))).length).toBe(0)
+  expect((await driver.findElements(By.css('#map_table tbody tr'))).length).toBe(0)
 
   await createMap(driver, 'foobar')
 
@@ -52,9 +52,9 @@ test('Map list correctly populated', async () => {
   await driver.navigate().back()
   await driver.navigate().back()
   await driver.wait(async () => !(await driver.getCurrentUrl()).includes('#map='), 10000)
-  await driver.wait(async () => (await driver.findElements(By.css('#map_list li'))).length === 1, 10000)
+  await driver.wait(async () => (await driver.findElements(By.css('#map_table tbody tr'))).length === 1, 10000)
 
-  const link = await driver.findElement(By.css('#map_list li a'))
+  const link = await driver.findElement(By.css('#map_table tbody tr a'))
   expect(await link.getText()).toBe('foobar')
 })
 

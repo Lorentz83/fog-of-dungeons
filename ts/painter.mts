@@ -890,7 +890,6 @@ export class PanAndZoom implements ZoomFactor {
     }
 
     private _zoomAndPan(panCoordinates: Point, newZoom: number) {
-        console.log('newzoon', newZoom)
         const scroll = new Point(this._pan.scrollLeft, this._pan.scrollTop);
          // This is the coordinates of the mouse relative to the whole area in the pan element.
         const oldP = panCoordinates.add(scroll);

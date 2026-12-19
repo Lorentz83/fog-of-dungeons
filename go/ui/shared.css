@@ -6,6 +6,10 @@ label {
     user-select: none;
 }
 
+button > svg {
+  vertical-align: middle;
+}
+
 .map_organizer, .padded {
     padding: 1em;
 }

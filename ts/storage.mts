@@ -87,6 +87,13 @@ export class MapStorage {
                     res.continue();
                 }
                 else {
+                    ret.sort((a, b) => {
+                        const aa = a.title.toLowerCase();
+                        const bb = b.title.toLowerCase();
+                        if ( aa < bb ) return -1;
+                        if ( aa > bb ) return 1;
+                        return 0;
+                    });
                     resolve(ret);
                 }
             };
@@ -97,7 +104,7 @@ export class MapStorage {
         const transaction = this._db.transaction(['maps'], 'readwrite');
         return new Promise( (resolve, reject) => {
             transaction.oncomplete = (event) => {
-                console.log('transaction', event);
+                // console.log('transaction', event);
                 resolve(null);
             };
             transaction.onerror = (event) => {

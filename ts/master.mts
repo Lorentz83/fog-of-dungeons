@@ -9,29 +9,32 @@ import { Painter, PanAndZoom } from "./painter.mjs"
 const keepAwake = new KeepAwake();
 const snackBar = new SnackBar();
 
+async function populateMapTable(storage: MapStorage, table: HTMLTableElement, rowTemplate: HTMLTemplateElement, makeLink: (id:string) => string) {
+    const tbody = table.querySelector('tbody')!;
+    tbody.innerHTML = '';
 
-async function populateMapList(storage: MapStorage, ul: HTMLElement, makeLink: (id:string) => string) {
-    ul.innerHTML = '';
     for ( let m of await storage.allMaps() ) {
-        const li = document.createElement('li');
+        const tr = document.importNode(rowTemplate.content, true).querySelector('tr') as HTMLTableRowElement;
+        const td = tr.querySelector('td') as HTMLTableCellElement;
+        const b = tr.querySelector('button') as HTMLButtonElement;
+
         const a = document.createElement('a');
         a.href = makeLink(m.id);
         a.innerText = m.title;
-        li.appendChild(a);
-        li.appendChild(document.createTextNode(' '));
-        const b = document.createElement('button');
-        b.appendChild(document.createTextNode('Delete'));
+
+        td.appendChild(a);
+        
         b.onclick = () => {
             b.disabled = true;
             storage.deleteMap(m.id)
-                .then( () => li.remove() )
+                .then( () => tr.remove() )
                 .catch( (ex) => {
                     b.disabled = false;
                     snackBar.alert(ex.message);
                 });
         };
-        li.appendChild(b);
-        ul.appendChild(li);
+
+        tbody.appendChild(tr);
     }
 }
 
@@ -212,7 +215,8 @@ async function initMaster() {
     );
     const painter = new Painter(mapContainer, panAndZoom);
 
-    const mapList = document.getElementById('map_list') as HTMLElement;
+    const mapTable = document.querySelector('#map_table') as HTMLTableElement;
+    const mapLineTemplate =  document.querySelector('#map_line_tpl') as HTMLTemplateElement
     const mapSelector = document.getElementById('map_selector') as HTMLSelectElement;
 
     const playerLink = document.getElementById('player_link') as HTMLInputElement;
@@ -258,7 +262,10 @@ async function initMaster() {
             api = null;
             apiRoom = null;
         }
-        storagePromise.then( storage => populateMapList(storage, mapList, (id: string) => pagination.makeEditMapLink(id)) );
+        storagePromise.then( storage => {
+            const makeLink = (id: string) => pagination.makeEditMapLink(id);
+            populateMapTable(storage, mapTable, mapLineTemplate , makeLink);
+        });
         painter.reset();
     };
     pagination.onEdit = async (mapID: string, roomID: string) => {

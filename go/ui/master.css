@@ -3,6 +3,37 @@
   margin: 1em;
 }
 
+.map_organizer {
+  margin: auto;
+  padding: 1em 2em;
+  max-width: 60em;
+  box-shadow: 0 0 10px black;
+}
+
+#map_table {
+  border-collapse: separate; /* to allow border radius */
+  border-spacing: 0;
+  min-width: 30em;
+  margin: 3em auto;
+  border: 1px solid black;
+  border-radius: 1em;
+  box-shadow: 2px 2px 5px rgb(117, 117, 117);
+  tr {
+    border: 1px solid gray;
+  }
+  th, td {
+    text-align: left;
+    padding: .5em 1em;
+  }
+  td:last-child {
+    text-align: right;
+  }
+  thead, tbody {
+    td, th {
+      border-bottom: 1px solid;
+    }
+  }
+}
 
 #player_link {
   text-overflow: ellipsis;
