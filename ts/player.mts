@@ -72,10 +72,12 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     if ( !roomID ) {
         container.innerText = 'Ask your master for a map URL.';
         status.innerText = 'disconnected';
+        status.className = 'disconnected';
         return new Connection();;
     }
 
     status.innerText = 'connecting...';
+    status.className = '';
 
     const img = new ImageSwitcher(container, './spinner.gif');
     const markerPlacer = new MarkerPlacer(container);
@@ -88,8 +90,10 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     api.onConnectionChange = (room) => {
         if ( room === false ) {
             status.innerText = 'disconnected';
+            status.className = 'disconnected';
         } else {
             status.innerText = `room: ${room}`;
+            status.className = 'connected';
         }
     };
 

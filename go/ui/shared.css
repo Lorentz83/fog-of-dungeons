@@ -1,14 +1,122 @@
+/* Design tokens: single dark theme ("ember"). */
+:root {
+    color-scheme: dark;
+
+    --bg: #261e15;
+    --surface: #322821;
+    --surface-2: #3d3128;
+    --border: #4f4232;
+    --ink: #f0e8dc;
+    --muted: #a89c8a;
+    --accent: #f0a060;
+    --accent-hover: #f6b57f;
+    --accent-ink: #1d130a;
+    --danger: #f2877f;
+    --ok: #7fd18a;
+    --chrome: #1a1410;
+    --chrome-ink: #ffffff;
+    --link: #f0a060;
+
+    --radius: 10px;
+    --shadow: 0 2px 8px rgb(0 0 0 / .15);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 body {
     margin: 0;
+    font-family: var(--font);
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg);
+}
+
+a {
+    color: var(--link);
 }
 
 label {
     user-select: none;
 }
 
-button > svg {
-  vertical-align: middle;
+/* The icons are inline svg with a hardcoded black fill: recolor them to the
+   text color, a css rule wins over the fill presentation attribute. */
+svg {
+    fill: currentColor;
 }
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Controls */
+
+button {
+    font: inherit;
+    font-size: .95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    cursor: pointer;
+    min-height: 2.5rem;
+    padding: .4rem .9rem;
+    color: var(--ink);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: background-color .15s, border-color .15s;
+
+    &:hover:not(:disabled) {
+        border-color: var(--accent);
+    }
+
+    &:disabled {
+        opacity: .5;
+        cursor: default;
+    }
+}
+
+input[type='text'],
+select {
+    font: inherit;
+    font-size: .95rem;
+    padding: .4rem .6rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-height: 2.5rem;
+    box-sizing: border-box;
+
+    &:hover:not(:disabled) {
+        border-color: var(--accent);
+    }
+}
+
+input[readonly] {
+    background: var(--surface-2);
+}
+
+input[type='range'] {
+    accent-color: var(--accent);
+}
+
+input[type='color'] {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    height: 2.5rem;
+    padding: 2px;
+    cursor: pointer;
+}
+
+input[type='file'] {
+    font: inherit;
+    max-width: 100%;
+}
+
+/* Page frame */
 
 .map_organizer, .padded {
     padding: 1em;
@@ -28,16 +136,26 @@ button > svg {
     &>footer {
         flex-grow: 0;
         z-index: 1001;
-        color: white;
-        background-color: #161680;
-        padding: 1em 1em;
+        color: var(--chrome-ink);
+        background-color: var(--chrome);
+        padding: .75rem 1rem;
     }
-}
 
-header>* {
-    display: inline-block;
-    padding: 0 1em;
-    margin: 0;
+    &>header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+
+        /* Keep the height of the header on whole pixels: the coordinates of
+           the pointer events on the zoomed map are computed from the position
+           of the map container and the browser rounds them if it is not
+           pixel aligned. */
+        h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            line-height: 1.5rem;
+        }
+    }
 }
 
 footer {
@@ -45,11 +163,12 @@ footer {
 }
 
 .github {
+    margin-left: auto;
     width: fit-content;
     box-sizing: unset;
     display: block;
     padding: 5px 10px;
-    float: right;
+    line-height: 1.25rem; /* whole pixels, see the comment on the header */
     transform: rotate(3deg);
 
     font-family: sans-serif;
@@ -94,17 +213,29 @@ dialog {
     }
 }
 
+/* The snackbar is a dialog too, but it is styled from typescript. */
+dialog:not(.snackbar) {
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 1.5);
+    box-shadow: 0 10px 30px rgb(0 0 0 / .35);
+    padding: 1.25rem 1.5rem;
+    width: min(26rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+}
+
 dialog::backdrop {
     background-color: rgba(0, 0, 0, 0);
     backdrop-filter: blur(0px);
     transition: .5s all allow-discrete;
 }
-  
+
 dialog:open::backdrop {
     background-color: #000a;
     backdrop-filter: blur(4px);
 }
-  
+
 /* This starting-style rule cannot be nested inside the above selector
 because the nesting selector cannot represent pseudo-elements. */
 @starting-style {
@@ -120,16 +251,17 @@ because the nesting selector cannot represent pseudo-elements. */
   --sidebar-closed: var(--marker-size);
   --sidebar-border: 5px;
   --sidebar-content: calc(var(--sidebar-open) - var(--marker-size) - var(--sidebar-border) );
+  --sidebar-line: color-mix(in srgb, var(--ink) 15%, transparent);
 
   min-height: 100vh;
   display: flex;
 
   .side_bar {
     margin-left: 0;
-    box-shadow: 0 0 10px black;
+    box-shadow: var(--shadow);
     transition: width 0.2s ease-in-out;
     min-height: 100%;
-    background-color: wheat;
+    background-color: var(--surface);
     box-sizing: border-box;
     width: var(--sidebar-closed);
     overflow: hidden;
@@ -140,7 +272,10 @@ because the nesting selector cannot represent pseudo-elements. */
     }
     h2 {
       font-weight: bold;
-      font-size: 1rem;
+      font-size: .85rem;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--muted);
       margin: 0 0 0.3em 0;
     }
 
@@ -156,10 +291,10 @@ because the nesting selector cannot represent pseudo-elements. */
         cursor: pointer;
       }
       &:open summary > svg {
-        background-color: rgba(0, 0, 0, 0.2);
+        background-color: var(--sidebar-line);
       }
       & > div {
-        border-left: var(--sidebar-border) solid rgba(0, 0, 0, 0.2);;
+        border-left: var(--sidebar-border) solid var(--sidebar-line);
         position: absolute;
         top: 0;
         bottom: 0;
@@ -181,8 +316,10 @@ because the nesting selector cannot represent pseudo-elements. */
 
     hr {
       width: 100%;
+      border-color: var(--border);
     }
     input,
+    select,
     label {
       display: block;
       width: 100%;
@@ -207,7 +344,7 @@ because the nesting selector cannot represent pseudo-elements. */
     grid-template-areas: "header header"
       "sidebar map"
       "footer footer";
-    
+
     header {
       grid-area: header;
     }
