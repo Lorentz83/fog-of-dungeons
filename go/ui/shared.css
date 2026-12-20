@@ -141,11 +141,16 @@ input[type='file'] {
         padding: .75rem 1rem;
     }
 
+    &>footer{
+        border-top: 1px solid var(--border);
+        font-size: .8rem;
+    }
+
     &>header {
         display: flex;
         align-items: center;
         gap: 1rem;
-
+        border-bottom: 1px solid var(--border);
         /* Keep the height of the header on whole pixels: the coordinates of
            the pointer events on the zoomed map are computed from the position
            of the map container and the browser rounds them if it is not
@@ -156,10 +161,6 @@ input[type='file'] {
             line-height: 1.5rem;
         }
     }
-}
-
-footer {
-    font-size: .8rem;
 }
 
 .github {
@@ -266,6 +267,7 @@ because the nesting selector cannot represent pseudo-elements. */
     width: var(--sidebar-closed);
     overflow: hidden;
     position: relative;
+    border-right: 1px solid var(--border);
 
     &:has(details:open) {
       width: var(--sidebar-open);
