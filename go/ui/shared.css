@@ -1,299 +1,15 @@
-/* Design tokens */
-:root,
-:root[data-theme="violet"] {
-    color-scheme: light dark;
-
-    --bg: #f5f0e6;
-    --surface: #fffdf8;
-    --surface-2: #ece5d6;
-    --border: #d9cfba;
-    --ink: #2b2535;
-    --muted: #6a6374;
-    --accent: #5b3fa0;
-    --accent-hover: #4a3285;
-    --accent-ink: #ffffff;
-    --danger: #b3261e;
-    --ok: #2e7d32;
-    --chrome: #2a2250;
-    --chrome-ink: #ffffff;
-    --link: #4a3285;
-
-    --radius: 10px;
-    --gap: .75rem;
-    --shadow: 0 2px 8px rgb(0 0 0 / .15);
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme]),
-    :root[data-theme="violet"] {
-        --bg: #17141c;
-        --surface: #221d2b;
-        --surface-2: #2d2738;
-        --border: #3d3549;
-        --ink: #ece7f3;
-        --muted: #a39bb0;
-        --accent: #a78bfa;
-        --accent-hover: #bda5fc;
-        --accent-ink: #14101c;
-        --danger: #f2877f;
-        --ok: #7fd18a;
-        --chrome: #100d18;
-        --chrome-ink: #ffffff;
-        --link: #bda5fc;
-    }
-}
-
-/* Ember theme */
-:root[data-theme="ember"] {
-    --bg: #f6efe2;
-    --surface: #fffaf0;
-    --surface-2: #ede2cc;
-    --border: #dccfb4;
-    --ink: #2d2218;
-    --muted: #6f6252;
-    --accent: #b4531a;
-    --accent-hover: #96430f;
-    --accent-ink: #ffffff;
-    --chrome: #2b1d14;
-    --chrome-ink: #ffffff;
-    --link: #96430f;
-    --danger: #b3261e;
-    --ok: #2e7d32;
-}
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="ember"] {
-        --bg: #1a1510;
-        --surface: #251e17;
-        --surface-2: #30271e;
-        --border: #43382b;
-        --ink: #f0e8dc;
-        --muted: #a89c8a;
-        --accent: #f0a060;
-        --accent-hover: #f6b57f;
-        --accent-ink: #1d130a;
-        --chrome: #120e0a;
-        --chrome-ink: #ffffff;
-        --link: #f0a060;
-        --danger: #f2877f;
-        --ok: #7fd18a;
-    }
-}
-
-/* Forest theme */
-:root[data-theme="forest"] {
-    --bg: #eef1e8;
-    --surface: #fbfcf8;
-    --surface-2: #e1e7d6;
-    --border: #cbd4bb;
-    --ink: #1f2a22;
-    --muted: #5d6b60;
-    --accent: #2f6f4f;
-    --accent-hover: #245a40;
-    --accent-ink: #ffffff;
-    --chrome: #16301f;
-    --chrome-ink: #ffffff;
-    --link: #245a40;
-    --danger: #b3261e;
-    --ok: #2e7d32;
-}
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="forest"] {
-        --bg: #111712;
-        --surface: #19211b;
-        --surface-2: #222d25;
-        --border: #314035;
-        --ink: #e6efe8;
-        --muted: #95a79a;
-        --accent: #6fcf97;
-        --accent-hover: #8ddcaf;
-        --accent-ink: #0c1a11;
-        --chrome: #0b110d;
-        --chrome-ink: #ffffff;
-        --link: #6fcf97;
-        --danger: #f2877f;
-        --ok: #7fd18a;
-    }
-}
-
-/* Slate theme */
-:root[data-theme="slate"] {
-    --bg: #eceff1;
-    --surface: #ffffff;
-    --surface-2: #e0e5e8;
-    --border: #cfd6db;
-    --ink: #1c262d;
-    --muted: #5b6872;
-    --accent: #0f766e;
-    --accent-hover: #0b5f58;
-    --accent-ink: #ffffff;
-    --chrome: #1f2933;
-    --chrome-ink: #ffffff;
-    --link: #0b5f58;
-    --danger: #b3261e;
-    --ok: #2e7d32;
-}
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="slate"] {
-        --bg: #12171b;
-        --surface: #1a2127;
-        --surface-2: #242d34;
-        --border: #34404a;
-        --ink: #e6ecef;
-        --muted: #94a3ad;
-        --accent: #4fd1c5;
-        --accent-hover: #7be0d6;
-        --accent-ink: #08201d;
-        --chrome: #0c1013;
-        --chrome-ink: #ffffff;
-        --link: #4fd1c5;
-        --danger: #f2877f;
-        --ok: #7fd18a;
-    }
-}
-
-/* Blue theme */
-:root[data-theme="blue"] {
-    --bg: #eef2f7;
-    --surface: #ffffff;
-    --surface-2: #e1e8f0;
-    --border: #cdd7e3;
-    --ink: #18222e;
-    --muted: #566474;
-    --accent: #1d5fa8;
-    --accent-hover: #164c88;
-    --accent-ink: #ffffff;
-    --chrome: #1b2a6b;
-    --chrome-ink: #ffffff;
-    --link: #164c88;
-    --danger: #b3261e;
-    --ok: #2e7d32;
-}
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="blue"] {
-        --bg: #11161d;
-        --surface: #1a212b;
-        --surface-2: #232c38;
-        --border: #333f4e;
-        --ink: #e6ecf3;
-        --muted: #94a3b5;
-        --accent: #6aa9ff;
-        --accent-hover: #8bbcff;
-        --accent-ink: #08182e;
-        --chrome: #0a0f16;
-        --chrome-ink: #ffffff;
-        --link: #6aa9ff;
-        --danger: #f2877f;
-        --ok: #7fd18a;
-    }
-}
-
 body {
     margin: 0;
-    font-family: var(--font);
-    line-height: 1.45;
-    color: var(--ink);
-    background: var(--bg);
-}
-
-a {
-    color: var(--link);
 }
 
 label {
     user-select: none;
 }
 
-:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
+button > svg {
+  vertical-align: middle;
 }
 
-/* Controls */
-button {
-    font: inherit;
-    font-size: .95rem;
-    cursor: pointer;
-    min-height: 2.5rem;
-    padding: .4rem .9rem;
-    color: var(--ink);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    transition: background-color .15s, border-color .15s;
-
-    &:hover:not(:disabled) {
-        border-color: var(--accent);
-    }
-
-    &:disabled {
-        opacity: .5;
-        cursor: default;
-    }
-
-    &.primary,
-    &[value="submit"] {
-        color: var(--accent-ink);
-        background: var(--accent);
-        border-color: var(--accent);
-
-        &:hover:not(:disabled) {
-            background: var(--accent-hover);
-            border-color: var(--accent-hover);
-        }
-    }
-
-    &.danger {
-        color: var(--danger);
-        background: transparent;
-        border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-
-        &:hover:not(:disabled) {
-            border-color: var(--danger);
-        }
-    }
-}
-
-input[type='text'],
-select {
-    font: inherit;
-    font-size: .95rem;
-    padding: .4rem .6rem;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    min-height: 2.5rem;
-    box-sizing: border-box;
-
-    &:hover:not(:disabled) {
-        border-color: var(--accent);
-    }
-}
-
-input[type='text'][readonly] {
-    background: var(--surface-2);
-}
-
-input[type='range'] {
-    accent-color: var(--accent);
-}
-
-input[type='color'] {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    height: 2.5rem;
-    padding: 2px;
-    cursor: pointer;
-}
-
-input[type='file'] {
-    font: inherit;
-    max-width: 100%;
-}
-
-/* Page frame */
 .map_organizer, .padded {
     padding: 1em;
 }
@@ -312,25 +28,20 @@ input[type='file'] {
     &>footer {
         flex-grow: 0;
         z-index: 1001;
-        color: var(--chrome-ink);
-        background-color: var(--chrome);
-        padding: .75rem 1rem;
+        color: white;
+        background-color: #161680;
+        padding: 1em 1em;
     }
 }
 
-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+header>* {
+    display: inline-block;
+    padding: 0 1em;
+    margin: 0;
+}
 
-    &>* {
-        margin: 0;
-    }
-
-    h1 {
-        font-size: 1.35rem;
-        letter-spacing: .02em;
-    }
+footer {
+    font-size: .8rem;
 }
 
 .github {
@@ -339,7 +50,7 @@ header {
     display: block;
     padding: 5px 10px;
     float: right;
-    transform: rotate(-3deg);
+    transform: rotate(3deg);
 
     font-family: sans-serif;
     text-decoration: none;
@@ -383,18 +94,6 @@ dialog {
     }
 }
 
-/* The snackbar is a dialog too, but it is styled from typescript. */
-dialog:not(.snackbar) {
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: calc(var(--radius) * 1.5);
-    box-shadow: 0 10px 30px rgb(0 0 0 / .35);
-    padding: 1.25rem 1.5rem;
-    width: min(26rem, calc(100vw - 2rem));
-    box-sizing: border-box;
-}
-
 dialog::backdrop {
     background-color: rgba(0, 0, 0, 0);
     backdrop-filter: blur(0px);
@@ -414,3 +113,115 @@ because the nesting selector cannot represent pseudo-elements. */
         backdrop-filter: blur(0px);
     }
 }
+
+.side_bar_page {
+  --sidebar-open: 18em;
+  --marker-size: 3rem;
+  --sidebar-closed: var(--marker-size);
+  --sidebar-border: 5px;
+  --sidebar-content: calc(var(--sidebar-open) - var(--marker-size) - var(--sidebar-border) );
+
+  min-height: 100vh;
+  display: flex;
+
+  .side_bar {
+    margin-left: 0;
+    box-shadow: 0 0 10px black;
+    transition: width 0.2s ease-in-out;
+    min-height: 100%;
+    background-color: wheat;
+    box-sizing: border-box;
+    width: var(--sidebar-closed);
+    overflow: hidden;
+    position: relative;
+
+    &:has(details:open) {
+      width: var(--sidebar-open);
+    }
+    h2 {
+      font-weight: bold;
+      font-size: 1rem;
+      margin: 0 0 0.3em 0;
+    }
+
+    details {
+      width: var(--sidebar-content);
+      summary {
+        width: var(--marker-size);
+      }
+      summary > svg {
+        display: block;
+        width: var(--marker-size);
+        height: var(--marker-size);
+        cursor: pointer;
+      }
+      &:open summary > svg {
+        background-color: rgba(0, 0, 0, 0.2);
+      }
+      & > div {
+        border-left: var(--sidebar-border) solid rgba(0, 0, 0, 0.2);;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--marker-size);
+        /* width here is required to avoid reflowing the during the open and close animation
+           but it prevents reflow when the scrollbar appears.
+           So let's go for a beefy padding, which shoudl cover the scrollbar width in most platforms. */
+        width: var(--sidebar-content);
+        padding: 9px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+    }
+    summary::marker {
+      content: "";
+    }
+
+    hr {
+      width: 100%;
+    }
+    input,
+    label {
+      display: block;
+      width: 100%;
+      margin-bottom: 1ex;
+      input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+      }
+    }
+  }
+}
+
+.side_bar_page {
+    max-height: 100vh;
+    height: 100vh;
+    max-width: 100vw;
+    width: 100vw;
+    display: grid;
+    grid-template-columns: min-content 1fr;
+    grid-template-rows: min-content 1fr min-content;
+    grid-template-areas: "header header"
+      "sidebar map"
+      "footer footer";
+    
+    header {
+      grid-area: header;
+    }
+    .side_bar {
+      grid-area: sidebar;
+      overflow-y: auto;
+    }
+    .main_content {
+      overflow: auto;
+      scrollbar-gutter: stable;
+      grid-area: map;
+      padding: 20px;
+    }
+    footer {
+      grid-area: footer;
+    }
+  }

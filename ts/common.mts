@@ -1,19 +1,5 @@
 // Contains the shared code between players and master.
 
-// initTheme sets up the theme on documentElement from localStorage and binds the selector if provided.
-export function initTheme(selectElement?: HTMLSelectElement | null) {
-    const saved = localStorage.getItem('fod_theme') || 'violet';
-    document.documentElement.dataset.theme = saved;
-    if (selectElement) {
-        selectElement.value = saved;
-        selectElement.addEventListener('change', () => {
-            const val = selectElement.value;
-            document.documentElement.dataset.theme = val;
-            localStorage.setItem('fod_theme', val);
-        });
-    }
-}
-
 const idAlphabet = '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 const idAlphabetLen = idAlphabet.length;
 

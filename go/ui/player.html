@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
     <head>
-        <title>Fog of Dungeons</title>
+        <title>Fog of Dungeons Beta</title>
         <link rel="icon" href="favicon.png" />
         <script type="module" src="js/player.mjs"></script>
         <link href="shared.css" rel="stylesheet" />
@@ -9,26 +9,53 @@
 
         <meta name="viewport" content="minimum-scale=0.1, user-scalable=yes, height=device-height" />
     </head>
-    <body class="page">
-      <header>
-        <h1>Fog of Dungeons</h1>
-      </header>
-      <main class="player_main">
-        <div id="controls">
-          <span id="status">disconnected</span>
-          <button id="fullscreen_btn" class="primary">Fullscreen</button>
-          <span class="hint">Double click on the map to send your position.</span>
-        </div>
-        <div id="fullscreen_area">
-          <div id="zoomable">
-            <div id="map_container">
-              Ask your master for a map URL.
-            </div>
+    <body>
+      <div class="page side_bar_page">
+        <header>
+          <h1>Fog of Dungeons</h1>
+          <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
+        </header>
+        <div class="side_bar">
+          <details name="side_bar" open="open">
+            <summary aria-label="connection">    <!-- material icon cloud upload -->
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                <title>Connection</title>
+                <path d="M6.5,20q-2.27,0-3.89-1.57T1,14.58q0-1.95 1.18-3.47T5.25,9.15q0.63-2.3 2.5-3.72T12,4q2.93,0 4.96,2.04T19,11q1.73,0.2 2.86,1.49T23,15.5q0,1.88-1.31,3.19T18.5,20H13q-0.82,0-1.41-0.59T11,18V12.85L9.4,14.4L8,13l4-4l4,4l-1.4,1.4L13,12.85V18h5.5q1.05,0 1.78-0.73T21,15.5t-0.72-1.78T18.5,13H17V11q0-2.08-1.46-3.54T12,6Q9.93,6 8.46,7.46T7,11H6.5q-1.45,0-2.47,1.02T3,14.5t1.03,2.48T6.5,18H9v2H6.5ZM12,13Z"/>
+              </svg>
+            </summary>
+            <div>
+              <h2>Connection</h2>
+                <div id="status"></div>
+                <p>Double click on the map to send your position.</p>
+
+                <div>
+                  <div>You can zoom also with ctrl and mouse wheel. Middle click moves the map around.</div>
+                  <button id="zoom_out" title="Zoom out">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14ZM7,10.5v-2h5v2H7Z"/></svg>
+                  </button>
+                  <button id="zoom_reset" title="Reset zoom">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M8.95,11.8L6.53,9.4L7.58,8.35L8.93,9.7l2.5-2.5l1.05,1.05L8.95,11.8ZM19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14Z"/></svg>
+                  </button>
+                  <button id="zoom_in" title="Zoom in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14Zm-1-1.5v-2h-2v-2h2v-2h2v2h2v2h-2v2h-2Z"/></svg>
+                  </button>
+                  <button id="zoom_fit" title="Zoom to fit">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M20,9V6H17V4h3q0.83,0 1.41,0.59Q22,5.18 22,6V9H20ZM2,9V6Q2,5.18 2.59,4.59T4,4H7V6H4V9H2ZM17,20V18h3V15h2v3q0,0.82-0.59,1.41T20,20H17ZM4,20q-0.82,0-1.41-0.59T2,18V15H4v3H7v2H4Zm2-4V8H18v8H6Zm2-2h8V10H8v4Zm0,0V10v4Z"/></svg>
+                  </button>
+                  <button id="fullscreen_btn" title="Fullscreen">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M3,21V16H5v3H8v2H3Zm13,0V19h3V16h2v5H16ZM3,8V3H8V5H5V8H3ZM19,8V5H16V3h5V8H19Z"/></svg>
+                  </button>
+                </div>
+
+          </details>
+        </div> <!-- end sidebar -->
+        <div id="zoomable" class="main_content">
+          <div id="map_container">
+            Ask your master for a map URL.
           </div>
         </div>
-      </main>
       <footer>
-        <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
       </footer>
+    </div>
   </body>
 </html>

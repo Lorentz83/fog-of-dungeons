@@ -55,22 +55,32 @@ firewalls or NATs).
 You run the latest public image with
 
 ```
-podman run -p 9837:9837 ghcr.io/lorentz83/fog-of-dungeons:latest fog-of-dungeons 
+podman run -p 8080:8080 ghcr.io/lorentz83/fog-of-dungeons:latest
 ```
 
 ## Tests
 
-The end to end UI tests use Selenium and Jest, and need Node.js and a local
-Chrome. Start a dev server on port 8081 (Docker or Podman required), then
-run the tests from another terminal:
+The unit tests (Jest, jsdom) need Node.js only:
 
 ```
-port=127.0.0.1:8081 ./docker-dev-server.sh
 npm install
-npm test
+npm run test:unit
 ```
 
-Set `BASE_URL` to test a different server and `HEADFUL=1` to see the browser.
+The end to end UI tests use Selenium and Jest, and need Node.js and a local
+Chrome. They run against the server listening on the default port 8080, so
+an already running instance (e.g. a dev server) can be used. Otherwise
+start a dev server (Docker or Podman required), then run the tests from
+another terminal:
+
+```
+./docker-dev-server.sh
+npm install
+npm run test:e2e
+```
+
+`npm test` runs both. Set `BASE_URL` to test a different server and
+`HEADFUL=1` to see the browser.
 
 ## Known issues
 
@@ -94,6 +104,11 @@ Not in any specific order:
 - Document command line flags.
 - Wire extra command line flags in Docker image.
 - Add more tests.
+- Room IDs are short and derived from the creation time, and joining as a
+  player requires no secret: anyone who guesses or brute-forces a room ID can
+  view the map. This is acceptable by design on a trusted network, but before
+  hosting a public instance room IDs should be longer and fully random, or
+  players should be required to know a join token.
 - Document the protocol between client and server.
 - Improve UX.
   - When the player enters in fullscreen, the map should rotate to match
@@ -107,4 +122,16 @@ Not in any specific order:
   - Check resource requirements.
   - Get some better ideas of scalability.
   - Consider how to protect from abuses.
+
+## License
+
+Fog of Dungeons is licensed under the GNU General Public License
+version 3, see [LICENSE](LICENSE) for the full text. The licenses of
+the third-party libraries statically linked in the binary are collected
+in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The source code is available at
+<https://github.com/Lorentz83/fog-of-dungeons>. The container images
+published on ghcr.io are built from that repository: the images tagged
+`git-<sha>` are built exactly from the commit `<sha>`.
 

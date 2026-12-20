@@ -6,28 +6,55 @@ import { AsError, AsNegotiation, ISignaler } from "./api-server.mjs";
 export class PeerConnection {
     private _peer?: RTCPeerConnection;
     private _data?: RTCDataChannel;
-  
-    onConnectionChange = (connected: boolean) => {};
+    private _pending: string[] = [];
+
+    // onConnectionChange is called with (true, false) as soon as the
+    // connection is established, with (false, false) on a transient
+    // disconnection (the connection may recover on its own), and with
+    // (false, true) when the connection is gone for good: the owner must
+    // release it.
+    onConnectionChange = (connected: boolean, terminal: boolean) => {};
     onMessage = (msg: any) => {};
-  
+
     // Connect to webRTC following the perfect negotiation pattern.
     // https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Perfect_negotiation
     //
     // Config is the initial configuration.
     // signaler is used only to exchange candidates, no other message is handled, server errors are just logged.
     // one peer must be polite, the other must be not polite.
+    //
+    // Only the impolite peer creates the data channel up front, and with it
+    // starts the negotiation: the two peers never make offers at the same
+    // time, so they never collide. The polite peer creates its end of the
+    // channel once the transport is connected: the channel is
+    // pre-negotiated (agreed id), so it can be created at any time without
+    // any further negotiation.
     connect(config: RTCConfiguration, signaler: ISignaler, polite: boolean) {
       console.log('webRTC config', config, 'politeness', polite);
-  
+
       const pc = new RTCPeerConnection(config);
-      const dc = pc.createDataChannel('data', {
-        negotiated: true, // Both sides call createDataChannel with agreed ID.
-        id: 0,
-      });
-      dc.onmessage = (ev) => { this.onMessage(ev.data) };
-  
+
+      const makeDataChannel = () => {
+        const dc = pc.createDataChannel('data', {
+          negotiated: true, // Both sides call createDataChannel with agreed ID.
+          id: 0,
+        });
+        dc.onmessage = (ev) => { this.onMessage(ev.data) };
+        dc.onopen = () => {
+          // Messages sent before the channel was ready are flushed now,
+          // in order.
+          for ( const m of this._pending.splice(0) ) {
+            this._data!.send(m);
+          }
+        };
+        return dc;
+      };
+      if ( !polite ) {
+        this._data = makeDataChannel();
+      }
+
       pc.onicecandidate = ({ candidate }) => signaler.send({ candidate: candidate });
-  
+
       let makingOffer = false;
       pc.onnegotiationneeded = async () => {
         // This is called as soon as we end.
@@ -41,9 +68,13 @@ export class PeerConnection {
           makingOffer = false;
         }
       };
-  
-      let ignoreOffer = false;
-      signaler.onMessage = async (msg) => {
+
+      // The signaling messages must be handled one at a time and in order:
+      // the handler is async, and without a queue a candidate may be
+      // processed while a previous description is still being applied,
+      // which fails because the remote description is not set yet.
+      let handling = Promise.resolve();
+      const handleMessage = async (msg: any) => {
         const error = AsError(msg);
         if (error) {
           console.log('signal error', error);
@@ -57,8 +88,8 @@ export class PeerConnection {
         try {
           if (n.description) {
             const offerCollision = n.description.type === 'offer' && (makingOffer || pc.signalingState !== 'stable');
-  
-            ignoreOffer = !polite && offerCollision;
+
+            let ignoreOffer = !polite && offerCollision;
             if (ignoreOffer) {
               return;
             }
@@ -71,7 +102,7 @@ export class PeerConnection {
             try {
               await pc.addIceCandidate(n.candidate);
             } catch (err) {
-              if (!ignoreOffer) {
+              if (!polite) {
                 throw err;
               }
             }
@@ -80,7 +111,10 @@ export class PeerConnection {
           console.error(err);
         }
       };
-  
+      signaler.onMessage = (msg: any) => {
+        handling = handling.then(() => handleMessage(msg));
+      };
+
       pc.oniceconnectionstatechange = () => {
         console.log('oniceconnectionstatechange', pc.iceConnectionState);
         // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/iceConnectionState#value
@@ -90,30 +124,42 @@ export class PeerConnection {
         switch( pc.iceConnectionState ) {
           case 'connected':
           case 'completed': // Everything is connected!
+            if ( !this._data ) {
+              this._data = makeDataChannel(); // The polite peer creates the channel now.
+            }
             this._peer = pc;
-            this._data = dc;
-            this.onConnectionChange(true);
+            this.onConnectionChange(true, false);
+            break;
+          case 'disconnected':
+            // May be a transient error: the connection is kept, it can
+            // recover on its own.
+            this.onConnectionChange(false, false);
             break;
           case 'failed':
-          case 'disconnected':
-            this.onConnectionChange(false);
+            // Not recoverable without an ICE restart, which we don't do.
+            this.onConnectionChange(false, true);
             break;
           case 'closed':
             this._peer = undefined;
             this._data = undefined;
-            this.onConnectionChange(false);
+            this.onConnectionChange(false, true);
             break;
         }
       };
     }
-  
+
     close() {
       this._data?.close();
       this._peer?.close();
     }
-  
+
+    // send sends the message, or saves it if the data channel is not open
+    // yet: it will be sent as soon as the channel is ready.
     send(msg: string) {
-      this._data!.send(msg);
+      if ( this._data && this._data.readyState === 'open' ) {
+        this._data.send(msg);
+        return;
+      }
+      this._pending.push(msg);
     }
   }
-  

@@ -87,6 +87,13 @@ export class MapStorage {
                     res.continue();
                 }
                 else {
+                    ret.sort((a, b) => {
+                        const aa = a.title.toLowerCase();
+                        const bb = b.title.toLowerCase();
+                        if ( aa < bb ) return -1;
+                        if ( aa > bb ) return 1;
+                        return 0;
+                    });
                     resolve(ret);
                 }
             };
@@ -97,7 +104,7 @@ export class MapStorage {
         const transaction = this._db.transaction(['maps'], 'readwrite');
         return new Promise( (resolve, reject) => {
             transaction.oncomplete = (event) => {
-                console.log('transaction', event);
+                // console.log('transaction', event);
                 resolve(null);
             };
             transaction.onerror = (event) => {
@@ -133,7 +140,8 @@ export class MapStorage {
             };
             request.onsuccess = (event) => {
                 const map = request.result as StoredMap;
-                if ( map === null ) {
+                // IndexedDB gives undefined, not null, for a missing key.
+                if ( map == null ) {
                     reject(`map ${mapID} not found`);
                     return;
                 }
@@ -158,6 +166,10 @@ export class MapStorage {
             };
             request.onsuccess = (event) => {
                 const mm = request.result;
+                if ( mm == null ) { // Undefined for a missing key.
+                    reject(`map ${mapID} not found`);
+                    return;
+                }
                 mm[layerType] = data;
                 const updateReq = os.put(mm);
                 updateReq.onerror =  (event) => {

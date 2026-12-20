@@ -74,13 +74,13 @@ jobs:
 
       - name: Start server
         run: |
-          ./fog-of-dungeons --listen=127.0.0.1:8081 &
+          ./fog-of-dungeons --listen=127.0.0.1:8080 &
           echo $! > server.pid
 
       - name: Wait for the server to be up
         run: |
           for i in $(seq 1 30); do
-            curl -sf -o /dev/null http://127.0.0.1:8081/ && exit 0
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && exit 0
             sleep 1
           done
           echo "server did not start" >&2
@@ -88,7 +88,7 @@ jobs:
 
       - name: Run tests
         env:
-          BASE_URL: http://127.0.0.1:8081/
+          BASE_URL: http://127.0.0.1:8080/
         run: |
           npm ci
           npm test

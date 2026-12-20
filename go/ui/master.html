@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
     <head>
-        <title>Fog of Dungeons</title>
+        <title>Fog of Dungeons Beta</title>
         <link rel="icon" href="favicon.png" />
 
         <script type="module" src="js/master.mjs"></script>
@@ -14,123 +14,190 @@
       <div id="landing_page" class="page">
         <header>
           <h1>Fog of Dungeons</h1>
-        </header>
-        <main class="landing_wrap">
-          <div class="intro">
-            <p>
-              A <a href="https://en.wikipedia.org/wiki/Fog_of_war">fog of war</a>
-              for tabletop role-playing games like Dungeons &amp; Dragons.
-              Share a map covered by a thick layer of fog and clear the explored
-              portions as the game unrolls.
-            </p>
-            <p>
-              Maps are stored on your device. Create a new map, open it and use
-              the share button to send the player link to your players.
-            </p>
-          </div>
-          <div class="maps_header">
-            <h2>Your maps</h2>
-            <button id="new_map_btn" class="primary">New map</button>
-          </div>
-          <ul id="map_list">
-          </ul>
-        </main>
-        <footer>
           <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
+        </header>
+        <div class="map_organizer">
+          <p>
+            Fog of Doungeons is the implementation of a <a href="https://en.wikipedia.org/wiki/Fog_of_war">fog of war</a>
+            for tabletop role-playing game like Dungeons &amp; Dragons.
+            <br/>
+            The game master can share a map which is initially covered by a thick layer
+            of fog and, while the game unroll, slowly clear the explored portions of the map.
+          </p>
+          <p>
+            Maps are stored on your device.<br/>
+            Create a new map, open it and use the "player link" button to share
+            it with the other players.
+          </p>
+          <table id="map_table">
+            <thead>
+              <tr>
+                <th>Saved maps</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>
+                  <button id="new_map_btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                      <path d="M 9 3 L 3.6992188 4.8007812 C 3.4858853 4.8874479 3.3161198 5.0130208 3.1894531 5.1796875 C 3.0627865 5.3463542 3 5.5366667 3 5.75 L 3 19.75 C 2.9933333 20.103333 3.1332552 20.383177 3.4199219 20.589844 C 3.7065885 20.79651 4.016276 20.832552 4.3496094 20.699219 L 9 18.900391 L 11.263672 19.691406 A 6.9452734 6.9452734 0 0 1 11.054688 18 A 6.9452734 6.9452734 0 0 1 11.070312 17.525391 L 10 17.150391 L 10 5.4492188 L 14 6.8496094 L 14 12.322266 A 6.9452734 6.9452734 0 0 1 16 11.349609 L 16 6.8496094 L 19 5.6992188 L 19 11.126953 A 6.9452734 6.9452734 0 0 1 21 11.736328 L 21 4.25 C 21.006667 3.8966667 20.866745 3.6168229 20.580078 3.4101562 C 20.293411 3.2034897 19.983724 3.167448 19.650391 3.3007812 L 15 5.0996094 L 9 3 z M 8 5.4492188 L 8 17.150391 L 5 18.300781 L 5 6.4492188 L 8 5.4492188 z M 18 13 C 16.606667 13 15.425651 13.487604 14.458984 14.460938 C 13.492317 15.434271 13.0067 16.613333 13 18 C 12.993333 19.386667 13.478984 20.565729 14.458984 21.539062 C 15.438984 22.512395 16.62 23 18 23 C 19.38 23 20.559062 22.512396 21.539062 21.539062 C 22.519062 20.565729 23.0067 19.386667 23 18 C 22.993333 16.613333 22.50573 15.434271 21.539062 14.460938 C 20.572395 13.487604 19.393333 13 18 13 z M 17.5 15 L 18.5 15 L 18.5 17.5 L 21 17.5 L 21 18.5 L 18.5 18.5 L 18.5 21 L 17.5 21 L 17.5 18.5 L 15 18.5 L 15 17.5 L 17.5 17.5 L 17.5 15 z " />
+                    </svg>
+                    New map
+                  </button>
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <template id="map_line_tpl">
+            <tr class="map_line">
+              <td></td>
+              <td>
+                <button title="Delete">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M7,21q-0.82,0-1.41-0.59T5,19V6H4V4H9V3h6V4h5V6H19V19q0,0.82-0.59,1.41T17,21H7ZM17,6H7V19H17V6ZM9,17h2V8H9v9Zm4,0h2V8H13v9ZM7,6V19V6Z"/></svg>
+                </button>
+              </td>
+            </tr>
+          </template>
+
+        </div>
+        <footer>
         </footer>
       </div>
       <dialog id="new_map_dialog">
-        <h2>New map</h2>
         <form method="dialog">
           <label>
-            Map name <input type="text" name="map_name" minlength="3" required=""/>
+            Map name: <input type="text" name="map_name" minlength="3" required=""/>
           </label>
           <label>
-            Fog color <input name="fog_color" value="#aaaaaa" type="color" required=""/>
+            Fog color: <input name="fog_color" value="#aaa" type="color" required=""/>
           </label>
           <label>
-            Map image <input name="map_file" accept="image/*" type="file" required=""/>
+            Load map: <input name="map_file" accept="image/*" type="file" required=""/>
           </label>
-          <div class="actions">
-            <button value="cancel" formnovalidate>Cancel</button>
-            <button value="submit">Create</button>
-          </div>
+          <button value="cancel" autofocus formnovalidate>Cancel</button> <button value="submit">OK</button>
         </form>
       </dialog>
-      <div id="edit_page" class="page">
+      <div id="edit_page" class="page side_bar_page">
         <header>
-          <input type="checkbox" autocomplete="off" id="show_controls" aria-label="Toggle controls">
-          <label for="show_controls" class="hamburger" title="Show or hide the controls">&#9776;</label>
           <h1>Fog of Dungeons</h1>
           <div id="disconnected" title="Check your internet connection">Disconnected</div>
+          <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
         </header>
-        <div class="main">
-          <div id="side_bar">
-              <a href="#">Back to home page</a>
-              <fieldset>
-                <legend>Theme</legend>
-                <label>
-                  Color theme
-                  <select id="theme_select">
-                    <option value="violet">Violet (Default)</option>
-                    <option value="ember">Ember</option>
-                    <option value="forest">Forest</option>
-                    <option value="slate">Slate</option>
-                    <option value="blue">Blue</option>
-                  </select>
+          <div class="side_bar">
+            <details name="side_bar" open="open">
+              <summary aria-label="navigation">    <!-- material icon map -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Navigation</title>
+                  <path d="M20.5,3l-0.16,0.03L15,5.1L9,3L3.36,4.9C3.15,4.97 3,5.15 3,5.38V20.5C3,20.78 3.22,21 3.5,21l0.16-0.03L9,18.9l6,2.1l5.64-1.9C20.85,19.03 21,18.85 21,18.62V3.5C21,3.22 20.78,3 20.5,3ZM15,19l-6-2.11V5l6,2.11V19Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Navigation</h2>
+                <a href="#">Back to home page</a>
+                <h2>Map</h2>
+                <label title="Swap to another map, its fog and markers are preserved">
+                  Current map: <select id="map_selector"></select>
                 </label>
-              </fieldset>
-              <fieldset>
-                <legend>Connection</legend>
+              </div>
+            </details>
+            <details name="side_bar">
+              <summary aria-label="map edit">    <!-- material icon brush -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Map edit</title>
+                  <path d="M6,21q-1.13,0-2.22-0.55T2,19q0.65,0 1.33-0.51T4,17q0-1.25 0.88-2.13T7,14t2.13,0.88T10,17q0,1.65-1.17,2.82T6,21Zm0-2q0.83,0 1.41-0.59T8,17q0-0.43-0.29-0.71T7,16q-0.42,0-0.71,0.29T6,17q0,0.57-0.14,1.05q-0.14,0.47-0.36,0.9Q5.63,19 5.75,19T6,19Zm5.75-4L9,12.25L17.95,3.3q0.28-0.27 0.69-0.29T19.35,3.3L20.7,4.65Q21,4.95 21,5.35t-0.3,0.7L11.75,15ZM7,17Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Map edit</h2>
+                <label title="Only affects master's view">
+                    Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
+                </label>
+                <label title="Change the ereaser size">
+                    Defog size: <input id="defog_size" min="5" max="100" value="30" type="range"/>
+                </label>
+                <button id="undo" title="Undoe the last action (ctrl + z)">Undo</button>
+                <button id="reset_fog" title="Re-cover the whole map with fog">Reset fog</button>
+                <hr/>
+                <div>
+                  <div>Zoom is not reflected to players, you can zoom also with ctrl and mouse wheel.</div>
+                  <button id="zoom_out" title="Zoom out">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14ZM7,10.5v-2h5v2H7Z"/></svg>
+                  </button>
+                  <button id="zoom_reset" title="Reset zoom">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M8.95,11.8L6.53,9.4L7.58,8.35L8.93,9.7l2.5-2.5l1.05,1.05L8.95,11.8ZM19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14Z"/></svg>
+                  </button>
+                  <button id="zoom_in" title="Zoom in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14Zm-1-1.5v-2h-2v-2h2v-2h2v2h2v2h-2v2h-2Z"/></svg>
+                  </button>
+                  <button id="zoom_fit" title="Zoom to fit">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M20,9V6H17V4h3q0.83,0 1.41,0.59Q22,5.18 22,6V9H20ZM2,9V6Q2,5.18 2.59,4.59T4,4H7V6H4V9H2ZM17,20V18h3V15h2v3q0,0.82-0.59,1.41T20,20H17ZM4,20q-0.82,0-1.41-0.59T2,18V15H4v3H7v2H4Zm2-4V8H18v8H6Zm2-2h8V10H8v4Zm0,0V10v4Z"/></svg>
+                  </button>
+                </div>
+                <hr/>
+                <div>
+                  Middle click to move the map when it doesn't fit the area.
+                </div>
+              </div>
+            </details>
+            <details name="side_bar">    <!-- material icon location on -->
+              <summary aria-label="markers">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Markers</title>
+                  <path d="M13.41,11.41Q14,10.83 14,10q0-0.83-0.59-1.41T12,8T10.59,8.59T10,10t0.59,1.41T12,12t1.41-0.59ZM12,19.35q3.05-2.8 4.53-5.09Q18,11.98 18,10.2q0-2.73-1.74-4.46Q14.53,4 12,4T7.74,5.74Q6,7.47 6,10.2q0,1.78 1.48,4.06T12,19.35ZM12,22q-4.02-3.43-6.01-6.36T4,10.2Q4,6.45 6.41,4.22T12,2t5.59,2.22T20,10.2q0,2.5-1.99,5.44Q16.03,18.58 12,22Zm0-12Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Markers</h2>
+                <div>
+                  Drag a marker or double click to add.<br/>
+                  Right click or move out of the map to remove.<br/>
+                  Press space while moving to clone.<br/>
+                </div>
+                <div id="makers_container" data-src="markers.png", data-marker-width="34" data-marker-height="34" data-cols="14" data-rows="13">
+                </div>
+                <button id="clear_markers" title="Remove all the markers from the map">Clear all markers</button>
+                <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
+              </div>
+            </details>
+            <details name="side_bar">
+              <summary aria-label="connection">    <!-- material icon cloud upload -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
+                  <title>Connection</title>
+                  <path d="M6.5,20q-2.27,0-3.89-1.57T1,14.58q0-1.95 1.18-3.47T5.25,9.15q0.63-2.3 2.5-3.72T12,4q2.93,0 4.96,2.04T19,11q1.73,0.2 2.86,1.49T23,15.5q0,1.88-1.31,3.19T18.5,20H13q-0.82,0-1.41-0.59T11,18V12.85L9.4,14.4L8,13l4-4l4,4l-1.4,1.4L13,12.85V18h5.5q1.05,0 1.78-0.73T21,15.5t-0.72-1.78T18.5,13H17V11q0-2.08-1.46-3.54T12,6Q9.93,6 8.46,7.46T7,11H6.5q-1.45,0-2.47,1.02T3,14.5t1.03,2.48T6.5,18H9v2H6.5ZM12,13Z"/>
+                </svg>
+              </summary>
+              <div>
+                <h2>Connection</h2>
                 <label>
-                  Server status
+                  Server status:
                   <input type="text" readonly id="server_status" value="disconnected"/>
                 </label>
                 <label>
-                  Share link
+                  Share link:
                   <div class="button_in_text">
                     <input type="text" readonly id="player_link" value="disconnected"/>
                     <!-- TODO add credit https://www.iconpacks.net/free-icon/share-social-3106.html -->
                     <button id="player_link_share" title="Share player link">
-                      <img alt="share" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxnIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMDsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogbm9uZTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMS40MDY1OTM0MDY1OTM0MDE2IDEuNDA2NTkzNDA2NTkzNDAxNikgc2NhbGUoMi44MSAyLjgxKSI+Cgk8cGF0aCBkPSJNIDcwLjU4NCA1MS4xNDggYyAtNi4zMzEgMCAtMTEuOTQ3IDMuMDYgLTE1LjQ5MyA3Ljc2MyBsIC0xNy4wMzkgLTguNTEzIGMgMC40OTggLTEuNzE2IDAuNzc5IC0zLjUyNCAwLjc3OSAtNS4zOTkgYyAwIC0xLjg3NSAtMC4yODEgLTMuNjgyIC0wLjc3OSAtNS4zOTggbCAxNy4wMzkgLTguNTEzIGMgMy41NDcgNC43MDMgOS4xNjIgNy43NjIgMTUuNDkzIDcuNzYyIEMgODEuMjkgMzguODUyIDkwIDMwLjE0MiA5MCAxOS40MzYgQyA5MCA4LjczIDgxLjI5IDAuMDIgNzAuNTg0IDAuMDIgUyA1MS4xNjggOC43MyA1MS4xNjggMTkuNDM2IGMgMCAxLjg3NSAwLjI4MSAzLjY4MiAwLjc3OSA1LjM5OSBsIC0xNy4wMzggOC41MTIgYyAtMy41NDcgLTQuNzAzIC05LjE2MiAtNy43NjMgLTE1LjQ5MyAtNy43NjMgQyA4LjcxIDI1LjU4NCAwIDM0LjI5NCAwIDQ1IHMgOC43MSAxOS40MTYgMTkuNDE2IDE5LjQxNiBjIDYuMzMxIDAgMTEuOTQ2IC0zLjA2IDE1LjQ5MyAtNy43NjMgbCAxNy4wMzggOC41MTMgYyAtMC40OTggMS43MTYgLTAuNzc5IDMuNTI0IC0wLjc3OSA1LjM5OSBjIDAgMTAuNzA1IDguNzEgMTkuNDE1IDE5LjQxNiAxOS40MTUgUyA5MCA4MS4yNyA5MCA3MC41NjQgQyA5MCA1OS44NTggODEuMjkgNTEuMTQ4IDcwLjU4NCA1MS4xNDggeiBNIDcwLjU4NCA3LjAyIEMgNzcuNDMxIDcuMDIgODMgMTIuNTkgODMgMTkuNDM2IHMgLTUuNTY5IDEyLjQxNiAtMTIuNDE2IDEyLjQxNiBzIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNiBTIDYzLjczNyA3LjAyIDcwLjU4NCA3LjAyIHogTSAxOS40MTYgNTcuNDE2IEMgMTIuNTcgNTcuNDE2IDcgNTEuODQ3IDcgNDUgcyA1LjU3IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyAzMS44MzIgMzguMTUzIDMxLjgzMiA0NSBTIDI2LjI2MiA1Ny40MTYgMTkuNDE2IDU3LjQxNiB6IE0gNzAuNTg0IDgyLjk3OSBjIC02Ljg0NyAwIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNSBjIDAgLTYuODQ3IDUuNTY5IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgcyAxMi40MTYgNS41NjkgMTIuNDE2IDEyLjQxNiBTIDc3LjQzMSA4Mi45NzkgNzAuNTg0IDgyLjk3OSB6IiBzdHlsZT0ic3Ryb2tlOiBub25lOyBzdHJva2Utd2lkdGg6IDE7IHN0cm9rZS1kYXNoYXJyYXk6IG5vbmU7IHN0cm9rZS1saW5lY2FwOiBidXR0OyBzdHJva2UtbGluZWpvaW46IG1pdGVyOyBzdHJva2UtbWl0ZXJsaW1pdDogMTA7IGZpbGw6IHJnYigyNTUsMjU1LDI1NSk7IGZpbGwtcnVsZTogbm9uemVybzsgb3BhY2l0eTogMTsiIHRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIDEgMCAwKSIgZ3JvdXAtY2hhc2U9Im5vbmUiLz4KCTxwYXRoIGQ9Ik0gNzAuNTg0IDUzLjE0OCBjIC0xLjEwNSAwIC0yIC0wLjg5NSAtMiAtMiBzIDAuODk1IC0yIDIgLTIgYyA5LjYxNSAwIDE3LjQzNiAtNy44MjEgMTcuNDM2IC0xNy40MzYgYyAwIC05LjYxNSAtNy44MjEgLTE3LjQzNiAtMTcuNDM2IC0xNy40MzYgYyAtOS42MTUgMCAtMTcuNDM2IDcuODIxIC0xNy40MzYgMTcuNDM2IGMgMCAxLjEwNSAtMC44OTUgMiAtMiAyIHMgLTIgLTAuODk1IC0yIC0yIGMgMCAtMTEuODE5IDkuNjE3IC0yMS40MzYgMjEuNDM2IC0yMS40MzYgYyAxMS44MTkgMCAyMS40MzYgOS42MTcgMjEuNDM2IDIxLjQzNiBDIDkyLjAyIDQzLjUzMSA4Mi40MDMgNTMuMTQ4IDcwLjU4NCA1My4xNDggeiBNIDE5LjQxNiA2OS40MTYgYyAtMS4xMDUgMCAtMiAtMC44OTUgLTIgLTIgYyAwIC0xMS44MTkgOS42MTcgLTIxLjQzNiAyMS40MzYgLTIxLjQzNiBjIDEuMTA1IDAgMiAwLjg5NSAyIDIgcyAtMC44OTUgMiAtMiAyIGMgLTkuNjE1IDAgLTE3LjQzNiA3LjgyMSAtMTcuNDM2IDE3LjQzNiBDIDIxLjQxNiA2OC41MjEgMjAuNTIxIDY5LjQxNiAxOS40MTYgNjkuNDE2IHogTSA3MC41ODQgMTAxLjIxOCBjIC0xMS44MTkgMCAtMjEuNDM2IC05LjYxNyAtMjEuNDM2IC0yMS40MzYgYyAwIC0xLjEwNSAwLjg5NSAtMiAyIC0yIHMgMiAwLjg5NSAyIDIgYyAwIDkuNjE1IDcuODIxIDE3LjQzNiAxNy40MzYgMTcuNDM2IGMgOS42MTUgMCAxNy40MzYgLTcuODIxIDE3LjQzNiAtMTcuNDM2IGMgMCAtMS4xMDUgMC44OTUgLTIgMiAtMiBzIDIgMC44OTUgMiAyIEMgOTIuMDIgOTEuNjAxIDgyLjQwMyAxMDEuMjE4IDcwLjU4NCAxMDEuMjE4IHoiIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogcmdiKDI1NSwyNTUsMjU1KTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgMSAwIDApIiBncm91cC1jaGFzZT0ibm9uZSIvPgo8L2c+Cjwvc3ZnPgo=" />
+                      <img alt="share" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxnIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMDsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogbm9uZTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMS40MDY1OTM0MDY1OTM0MDE2IDEuNDA2NTkzNDA2NTkzNDAxNikgc2NhbGUoMi44MSAyLjgxKSI+Cgk8cGF0aCBkPSJNIDcwLjU4NCA1MS4xNDggYyAtNi4zMzEgMCAtMTEuOTQ3IDMuMDYgLTE1LjQ5MyA3Ljc2MyBsIC0xNy4wMzkgLTguNTEzIGMgMC40OTggLTEuNzE2IDAuNzc5IC0zLjUyNCAwLjc3OSAtNS4zOTkgYyAwIC0xLjg3NSAtMC4yODEgLTMuNjgyIC0wLjc3OSAtNS4zOTggbCAxNy4wMzkgLTguNTEzIGMgMy41NDcgNC43MDMgOS4xNjIgNy43NjIgMTUuNDkzIDcuNzYyIEMgODEuMjkgMzguODUyIDkwIDMwLjE0MiA5MCAxOS40MzYgQyA5MCA4LjczIDgxLjI5IDAuMDIgNzAuNTg0IDAuMDIgUyA1MS4xNjggOC43MyA1MS4xNjggMTkuNDM2IGMgMCAxLjg3NSAwLjI4MSAzLjY4MiAwLjc3OSA1LjM5OSBsIC0xNy4wMzggOC41MTIgYyAtMy41NDcgLTQuNzAzIC05LjE2MiAtNy43NjMgLTE1LjQ5MyAtNy43NjMgQyA4LjcxIDI1LjU4NCAwIDM0LjI5NCAwIDQ1IHMgOC43MSAxOS40MTYgMTkuNDE2IDE5LjQxNiBjIDYuMzMxIDAgMTEuOTQ2IC0zLjA2IDE1LjQ5MyAtNy43NjMgbCAxNy4wMzggOC41MTMgYyAtMC40OTggMS43MTYgLTAuNzc5IDMuNTI0IC0wLjc3OSA1LjM5OSBjIDAgMTAuNzA1IDguNzEgMTkuNDE1IDE5LjQxNiAxOS40MTUgUyA5MCA4MS4yNyA5MCA3MC41NjQgQyA5MCA1OS44NTggODEuMjkgNTEuMTQ4IDcwLjU4NCA1MS4xNDggeiBNIDcwLjU4NCA3LjAyIEMgNzcuNDMxIDcuMDIgODMgMTIuNTkgODMgMTkuNDM2IHMgLTUuNTY5IDEyLjQxNiAtMTIuNDE2IDEyLjQxNiBzIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNiBTIDYzLjczNyA3LjAyIDcwLjU4NCA3LjAyIHogTSAxOS40MTYgNTcuNDE2IEMgMTIuNTcgNTcuNDE2IDcgNTEuODQ3IDcgNDUgcyA1LjU3IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyAzMS44MzIgMzguMTUzIDMxLjgzMiA0NSBTIDI2LjI2MiA1Ny40MTYgMTkuNDE2IDU3LjQxNiB6IE0gNzAuNTg0IDgyLjk3OSBjIC02Ljg0NyAwIC0xMi40MTYgLTUuNTY5IC0xMi40MTYgLTEyLjQxNSBjIDAgLTYuODQ3IDUuNTY5IC0xMi40MTYgMTIuNDE2IC0xMi40MTYgUyA4MyA2My43MTggODMgNzAuNTY0IEMgODMgNzcuNDEgNzcuNDMxIDgyLjk3OSA3MC41ODQgODIuOTc5IHoiIHN0eWxlPSJzdHJva2U6IG5vbmU7IHN0cm9rZS13aWR0aDogMTsgc3Ryb2tlLWRhc2hhcnJheTogbm9uZTsgc3Ryb2tlLWxpbmVjYXA6IGJ1dHQ7IHN0cm9rZS1saW5lam9pbjogbWl0ZXI7IHN0cm9rZS1taXRlcmxpbWl0OiAxMDsgZmlsbDogcmdiKDI5LDI5LDI3KTsgZmlsbC1ydWxlOiBub256ZXJvOyBvcGFjaXR5OiAxOyIgdHJhbnNmb3JtPSIgbWF0cml4KDEgMCAwIDEgMCAwKSAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L2c+Cjwvc3ZnPg==" />
                     </button>
                   </div>
                 </label>
                 <label>
-                  Players connected
+                  Players connected:
                   <input type="text" class="align_right" readonly id="players_num" value="unknown"/>
                 </label>
-              </fieldset>
-              <fieldset>
-                <legend>Map edit</legend>
-                <label title="Only affects master's view">
-                    Fog opacity <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
-                </label>
-                <label title="Change the eraser size">
-                    Defog size <input id="defog_size" min="5" max="100" value="30" type="range"/>
-                </label>
-                <div class="button_row">
-                  <button id="undo" title="Undo the last action (ctrl + z)">Undo</button>
-                  <button id="reset_fog" class="danger" title="Re-cover the whole map with fog">Reset fog</button>
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Markers</legend>
-                <p class="hint">
-                  Drag a marker onto the map to add it. Drag it out of the map to delete it.
-                  Press space while dragging to clone it.
-                </p>
-                <div id="makers-container" data-src="markers.png" data-marker-width="34" data-marker-height="34" data-cols="14" data-rows="13">
-                </div>
-                <button id="clear_markers" class="danger" title="Remove all the markers from the map">Clear all markers</button>
-                <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
-              </fieldset>
+              </div>
+            </details>
+          </div> <!-- end sidebar -->
+          <div id="zoomable" class="main_content">
+            <div id="map_container">
+            </div>
           </div>
-          <div id="map_container">
-          </div>
-        </div>
         <footer>
-          <a href="https://github.com/Lorentz83/fog-of-dungeons" class="github">Fork me on github</a>
         </footer>
       </div>
     </body>

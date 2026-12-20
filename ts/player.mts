@@ -2,8 +2,8 @@
 // This file is the glue between player.html and the rest of typescript.
 
 import { PlayerPeerConnection } from "./api.mjs"
-import { KeepAwake, initTheme } from "./common.mjs"
-import { MarkerPlacer } from "./painter.mjs"
+import { KeepAwake } from "./common.mjs"
+import { MarkerPlacer, PanAndZoom } from "./painter.mjs"
 
 const keepAwake = new KeepAwake();
 
@@ -72,12 +72,10 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     if ( !roomID ) {
         container.innerText = 'Ask your master for a map URL.';
         status.innerText = 'disconnected';
-        status.className = 'disconnected';
-        return new Connection();
+        return new Connection();;
     }
 
     status.innerText = 'connecting...';
-    status.className = '';
 
     const img = new ImageSwitcher(container, './spinner.gif');
     const markerPlacer = new MarkerPlacer(container);
@@ -90,10 +88,8 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     api.onConnectionChange = (room) => {
         if ( room === false ) {
             status.innerText = 'disconnected';
-            status.className = 'disconnected';
         } else {
             status.innerText = `room: ${room}`;
-            status.className = 'connected';
         }
     };
 
@@ -103,27 +99,6 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     });
 
     return new Connection(api);
-}
-
-function adjustZoom() {
-    const zoomable = document.getElementById('zoomable')!;
-
-    // fullscreenArea.classList.add('no_transitions');
-    // setTimeout( () => fullscreenArea.classList.remove('no_transitions') , 1000 );
-
-    if (document.fullscreenElement) {
-        const vp = document.fullscreenElement.getBoundingClientRect()
-        zoomable.style.width = 'fit-content';
-        const zw = vp.width / zoomable.offsetWidth;
-        const zh = vp.height / zoomable.offsetHeight;
-        const zoom = Math.min(zw, zh);
-        // Note: despite the zoom property should be better, it looks like it doesn't
-        // scale everything the same way.
-        // Also, nor zoom or scale can be applied to the full screen element.
-        zoomable.style.transform = `scale(${zoom})`;
-    } else {
-        zoomable.style.transform = 'none';
-    }
 }
 
 // getRoomID extracts the room ID from the current URL.
@@ -140,12 +115,21 @@ function getRoomID(): string {
 // playerInit is the entry point of the player's typescript.
 // It executes on pageload and binds all the basic event listeners.
 function playerInit() {
-    initTheme();
     try {
         const roomID = getRoomID();
         const container = document.getElementById('map_container') as HTMLDivElement;
         const status = document.getElementById('status') as HTMLElement;
         let connection = loadMap(roomID, container, status);
+
+        const panAndZoom = new PanAndZoom({
+            pan: document.getElementById('zoomable') as HTMLDivElement,
+            zoomable: container,
+            zoomInBtn: document.getElementById('zoom_in') as HTMLButtonElement,
+            zoomResetBtn: document.getElementById('zoom_reset') as HTMLButtonElement,
+            zoomOutBtn: document.getElementById('zoom_out') as HTMLButtonElement,
+            zoomToFitBtn: document.getElementById('zoom_fit') as HTMLButtonElement,
+            fullscreenBtn: document.getElementById('fullscreen_btn') as HTMLButtonElement,
+        });
 
         addEventListener('hashchange', () => {
             connection.close();
@@ -158,8 +142,8 @@ function playerInit() {
                 return;
             // Double or triple click.
             var rect = container.getBoundingClientRect();
-            var x = ev.clientX - rect.left;
-            var y = ev.clientY - rect.top;
+            var x = ( ev.clientX - rect.left ) / panAndZoom.zoom;
+            var y = ( ev.clientY - rect.top ) / panAndZoom.zoom;
             connection.send({type: 'pointer', x: x, y: y});
             ev.preventDefault();
         });
@@ -178,11 +162,6 @@ function playerInit() {
         alert(msg);
     }
 
-    document.getElementById('fullscreen_btn')!.addEventListener('click', () => {
-        document.getElementById('fullscreen_area')!.requestFullscreen();
-    } );
-    window.addEventListener('fullscreenchange', adjustZoom);
-    window.addEventListener('resize', adjustZoom);
 }
 
 window.addEventListener('load', () => playerInit() );

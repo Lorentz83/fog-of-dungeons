@@ -13,7 +13,7 @@ _get_command() {
   fi
 }
 
-COMMAND=$(_get_command)
+[ -z "$COMMAND" ] && COMMAND=$(_get_command)
 
 
 

@@ -1,49 +1,9 @@
-.player_main {
-  display: flex;
-  flex-direction: column;
-  padding: 1rem;
-  gap: 1rem;
-  box-sizing: border-box;
-}
 
 #controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: .75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-
-  .hint {
-    margin: 0;
-    color: var(--muted);
-    font-size: .9rem;
-  }
-}
-
-#status {
-  display: inline-block;
-  padding: .3rem .75rem;
-  border-radius: 2em;
-  font-size: .85rem;
-  font-weight: 600;
-  background: var(--surface-2);
-  color: var(--muted);
-  border: 1px solid var(--border);
-
-  &.connected {
-    color: var(--ok);
-    border-color: color-mix(in srgb, var(--ok) 40%, transparent);
-    background: color-mix(in srgb, var(--ok) 12%, var(--surface));
-  }
-
-  &.disconnected {
-    color: var(--danger);
-    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  gap: 1em;
+  padding: 1em 0;
+  &>* {
+    margin-right: 1em;
   }
 }
 
@@ -54,8 +14,6 @@
 
   img {
     display: block;
-    max-width: 100%;
-    border-radius: calc(var(--radius) * 0.5);
   }
 
   img:last-of-type {
@@ -71,29 +29,11 @@
   opacity: 1;
 }
 
-#fullscreen_area {
+#fullscreen_area:fullscreen {
+  background-color: #111;
   display: flex;
+  flex-direction: column;
+  /* do not mess up with width */
   justify-content: center;
   align-items: center;
-  min-height: 60vh;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
-  overflow: auto;
-
-  &:fullscreen {
-    background-color: #111;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    justify-content: center;
-    align-items: center;
-  }
-}
-
-#map_container {
-  color: var(--muted);
-  font-size: 1.1rem;
-  text-align: center;
 }
