@@ -1,4 +1,4 @@
-/* Connection status badge, the class is set by player.mts. */
+#disconnected_warn,
 #status {
   display: inline-block;
   width: fit-content;
@@ -10,17 +10,25 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
 
+
+  /* The default is disconnected, connected overrides it. */
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  
   &.connected {
     color: var(--ok);
     border-color: color-mix(in srgb, var(--ok) 40%, transparent);
     background: color-mix(in srgb, var(--ok) 12%, var(--surface));
   }
+}
 
-  &.disconnected {
-    color: var(--danger);
-    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-  }
+.disconnected #disconnected_warn{
+  visibility: visible;
+}
+
+#disconnected_warn {
+  visibility: hidden;
 }
 
 .image_switcher {

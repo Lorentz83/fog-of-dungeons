@@ -91,9 +91,11 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
         if ( room === false ) {
             status.innerText = 'disconnected';
             status.className = 'disconnected';
+            document.body.classList.add('disconnected');
         } else {
             status.innerText = `room: ${room}`;
             status.className = 'connected';
+            document.body.classList.remove('disconnected');
         }
     };
 
