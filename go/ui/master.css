@@ -1,13 +1,36 @@
-#new_map_dialog label {
-  display: block;
-  margin: 1em;
+#new_map_dialog {
+  label {
+    display: grid;
+    gap: .35rem;
+    font-weight: 600;
+    font-size: .9rem;
+    margin: 1em;
+
+    input {
+      font-weight: 400;
+    }
+  }
+
+  button {
+    margin-left: 1em;
+  }
+
+  button[value="submit"] {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+
+    &:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+  }
 }
 
 .map_organizer {
   margin: auto;
   padding: 1em 2em;
   max-width: 60em;
-  box-shadow: 0 0 10px black;
 }
 
 #map_table {
@@ -15,12 +38,11 @@
   border-spacing: 0;
   min-width: 30em;
   margin: 3em auto;
-  border: 1px solid black;
-  border-radius: 1em;
-  box-shadow: 2px 2px 5px rgb(117, 117, 117);
-  tr {
-    border: 1px solid gray;
-  }
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+
   th, td {
     text-align: left;
     padding: .5em 1em;
@@ -30,7 +52,40 @@
   }
   thead, tbody {
     td, th {
-      border-bottom: 1px solid;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+  thead th {
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  tbody tr:hover td {
+    background: var(--surface-2);
+  }
+  tbody button {
+    /* the delete button of a saved map */
+    color: var(--danger);
+    background: transparent;
+    border-color: transparent;
+    min-height: 0;
+    padding: .3rem;
+
+    &:hover {
+      border-color: var(--danger);
+    }
+  }
+  tfoot button {
+    /* the new map button */
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+
+    &:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
   }
 }
@@ -45,57 +100,51 @@
   text-align: right;
 }
 
-input[type='text'] {
-  padding: 2px 5px;
-  border-radius: 7px;
-  border-style: ridge;
-}
-
-button {
-  cursor: pointer;
-}
-
 .button_in_text {
   position: relative;
   input {
-    padding-right: 3ex;
+    padding-right: 3rem;
   }
   button {
-    width: 3ex;
-    height: 3ex;
+    width: 2.2rem;
+    height: 2.2rem;
+    min-height: 0;
+    padding: .35rem;
     border-radius: 2em;
     border: none;
     background: none;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    right: 0;
+    right: .25rem;
     img {
       width: 100%;
       height: 100%;
+      /* the icon is black on transparent: make it visible on the dark theme */
+      filter: invert(1);
     }
   }
 }
 
 #makers_container {
   overflow-y: auto;
-  border: 2px inset #eee;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
   padding: 4px;
   text-align: center;
   min-height: 40px;
 }
 
 #disconnected {
-  background-color: red;
-  border-radius: 1ex;
-  border-radius: 2ex;
-  padding: .5ex 1ex;
-}
-
-#edit_controls {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5ex;
+  /* hidden until master.mts makes it visible on connection loss */
+  visibility: hidden;
+  color: #fff;
+  background-color: var(--danger);
+  border-radius: 2em;
+  padding: .25rem .8rem;
+  font-size: .85rem;
+  font-weight: 600;
 }
 
 /* pagination */
