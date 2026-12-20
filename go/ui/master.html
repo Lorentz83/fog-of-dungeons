@@ -99,8 +99,11 @@
                 <h2>Navigation</h2>
                 <a href="#">Back to home page</a>
                 <h2>Map</h2>
-                <label title="Swap to another map, its fog and markers are preserved">
-                  Current map: <select id="map_selector"></select>
+                <label>
+                  Current map:
+                    <button popovertarget="change_map_pop">?</button>
+                    <div id="change_map_pop" popover>Change the map on fly, player will see the new one. Markers and fog are saved before changing.</div>
+                  <select id="map_selector"></select>
                 </label>
               </div>
             </details>
@@ -114,16 +117,26 @@
               <div>
                 <h2>Map edit</h2>
                 <label title="Only affects master's view">
-                    Fog opacity: <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
+                    Fog opacity:
+                    <button popovertarget="fog_opacity_pop">?</button>
+                    <div id="fog_opacity_pop" popover>This changes only your view, players see the fog fully opaque.</div>
+                    <input id="fog_opacity" min="0" max="100" value="80" type="range"/>
                 </label>
                 <label title="Change the ereaser size">
                     Defog size: <input id="defog_size" min="5" max="100" value="30" type="range"/>
                 </label>
                 <button id="undo" title="Undoe the last action (ctrl + z)">Undo</button>
-                <button id="reset_fog" title="Re-cover the whole map with fog">Reset fog</button>
-                <hr/>
+                <button id="reset_fog" title="Re-cover the whole map with fog">Re-add fog</button>
+                <h2>
+                  Pan and zoom 
+                  <button popovertarget="pand_zoom_pop">?</button>
+                  <div id="pand_zoom_pop" popover>
+                    Zoom is not reflected to players, you can zoom also with ctrl and mouse wheel.<br/>
+                    Middle click to move the map when it doesn't fit the area.
+                  </div>
+                </h2>
                 <div>
-                  <div>Zoom is not reflected to players, you can zoom also with ctrl and mouse wheel.</div>
+                  <div></div>
                   <button id="zoom_out" title="Zoom out">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M19.6,21l-6.3-6.3q-0.75,0.6-1.72,0.95T9.5,16q-2.72,0-4.61-1.89Q3,12.23 3,9.5Q3,6.77 4.89,4.89T9.5,3t4.61,1.89T16,9.5q0,1.1-0.35,2.07T14.7,13.3L21,19.6L19.6,21ZM9.5,14q1.88,0 3.19-1.31T14,9.5T12.69,6.31T9.5,5T6.31,6.31T5,9.5t1.31,3.19T9.5,14ZM7,10.5v-2h5v2H7Z"/></svg>
                   </button>
@@ -137,30 +150,19 @@
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000"><path d="M20,9V6H17V4h3q0.83,0 1.41,0.59Q22,5.18 22,6V9H20ZM2,9V6Q2,5.18 2.59,4.59T4,4H7V6H4V9H2ZM17,20V18h3V15h2v3q0,0.82-0.59,1.41T20,20H17ZM4,20q-0.82,0-1.41-0.59T2,18V15H4v3H7v2H4Zm2-4V8H18v8H6Zm2-2h8V10H8v4Zm0,0V10v4Z"/></svg>
                   </button>
                 </div>
-                <hr/>
-                <div>
-                  Middle click to move the map when it doesn't fit the area.
-                </div>
-              </div>
-            </details>
-            <details name="side_bar">    <!-- material icon location on -->
-              <summary aria-label="markers">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000">
-                  <title>Markers</title>
-                  <path d="M13.41,11.41Q14,10.83 14,10q0-0.83-0.59-1.41T12,8T10.59,8.59T10,10t0.59,1.41T12,12t1.41-0.59ZM12,19.35q3.05-2.8 4.53-5.09Q18,11.98 18,10.2q0-2.73-1.74-4.46Q14.53,4 12,4T7.74,5.74Q6,7.47 6,10.2q0,1.78 1.48,4.06T12,19.35ZM12,22q-4.02-3.43-6.01-6.36T4,10.2Q4,6.45 6.41,4.22T12,2t5.59,2.22T20,10.2q0,2.5-1.99,5.44Q16.03,18.58 12,22Zm0-12Z"/>
-                </svg>
-              </summary>
-              <div>
-                <h2>Markers</h2>
-                <div>
-                  Drag a marker or double click to add.<br/>
-                  Right click or move out of the map to remove.<br/>
-                  Press space while moving to clone.<br/>
-                </div>
+                <h2>
+                  Markers
+                  <button popovertarget="markers_pop">?</button>
+                  <div id="markers_pop" popover>
+                    Drag a marker or double click to add.<br/>
+                    Right click or move out of the map to remove.<br/>
+                    Press space while moving to clone.<br/>
+                    <small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small>
+                  </div>
+                </h2>
                 <div id="makers_container" data-src="markers.png", data-marker-width="34" data-marker-height="34" data-cols="14" data-rows="13">
                 </div>
-                <button id="clear_markers" title="Remove all the markers from the map">Clear all markers</button>
-                <div><small>Icons from <a href="https://www.deviantart.com/7soul1/art/420-Pixel-Art-Icons-for-RPG-129892453">7soul1</a></small></div>
+                <button id="clear_markers" title="Remove all the markers from the map">Remove all markers</button>
               </div>
             </details>
             <details name="side_bar">
