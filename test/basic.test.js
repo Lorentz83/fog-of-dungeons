@@ -14,6 +14,7 @@ const {
   markerCount,
   roomID,
   switchMap,
+  openMapEditSection,
 } = require('./helpers')
 const { bigPNG } = require('./bigimage')
 
@@ -90,13 +91,13 @@ test('Clear all markers removes the markers and is undoable', async () => {
   await dropMarker(driver, 150, 160)
   await driver.wait(async () => (await markerCount(driver)) === 2, 10000, 'markers were not added')
 
-  await driver.findElement(By.css('.side_bar summary[aria-label="markers"]')).click()
+  await openMapEditSection(driver)
   await driver.findElement(By.id('clear_markers')).click()
   // The markers fade out with a CSS transition before being removed.
   await driver.wait(async () => (await markerCount(driver)) === 0, 10000, 'markers were not cleared')
 
-  // Undo restores the markers.
-  await driver.findElement(By.css('.side_bar summary[aria-label="map edit"]')).click() // TODO: undo may belong better into the top bar
+  // Undo restores the markers. The map edit section is already open.
+  // TODO: undo may belong better into the top bar
   await driver.findElement(By.id('undo')).click()
   await driver.wait(async () => (await markerCount(driver)) === 2, 10000, 'undo did not restore the markers')
 })

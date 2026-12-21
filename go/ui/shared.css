@@ -247,7 +247,7 @@ because the nesting selector cannot represent pseudo-elements. */
 }
 
 .side_bar_page {
-  --sidebar-open: 18em;
+  --sidebar-open: 20em;
   --marker-size: 3rem;
   --sidebar-closed: var(--marker-size);
   --sidebar-border: 5px;
@@ -274,11 +274,10 @@ because the nesting selector cannot represent pseudo-elements. */
     }
     h2 {
       font-weight: bold;
-      font-size: .85rem;
-      letter-spacing: .05em;
+      font-size: 1rem;
       text-transform: uppercase;
       color: var(--muted);
-      margin: 0 0 0.3em 0;
+      margin: .5em 0 0.1em 0;
     }
 
     details {
@@ -363,4 +362,35 @@ because the nesting selector cannot represent pseudo-elements. */
     footer {
       grid-area: footer;
     }
-  }
+}
+
+
+button[popovertarget] {
+    min-height: var(--size);
+    min-width: var(--size);
+    width: var(--size);
+    height: var(--size);
+    font-size: calc( var(--size) *.5);
+    border-radius: var(--size);
+    border-width: 3px;
+    display: inline-block;
+    --size: 25px;
+    padding: 0;
+    font-weight: bolder;
+    vertical-align: center;
+}
+
+[popover] {
+    position: absolute;
+    position-area: top right;
+    padding: 1ex 1em;
+    max-width: 20em;
+    border-radius: 10px;
+    box-shadow: 4px 4px 9px var(--accent);
+    font-weight: normal;
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+    border: 3px solid var(--accent);
+    background-color: var(--surface-2);
+}
