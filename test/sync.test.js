@@ -5,6 +5,7 @@
 // All the assertions are on data (DOM state, canvas pixels, image sources),
 // no visual inspection is involved.
 
+const { Key } = require('selenium-webdriver')
 const {
   BASE_URL,
   newDriver,
@@ -178,4 +179,28 @@ test('a player refresh reconnects without duplicating the players count', async 
 
   expect(maxPlayers).toBe(1)
   expect(await playersNum(master)).toBe('1')
+})
+
+test('the master sees the name chosen by the player', async () => {
+  await createMap(master, 'player name test')
+
+  player = await newDriver()
+  await player.get(await playerURL(master))
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000, 'player did not receive the map')
+
+  const nameInput = await player.findElement({ id: 'player_name' })
+  await nameInput.sendKeys('Alice', Key.TAB)
+
+  const masterSees = async (name) => async () => {
+    const items = await master.findElements({ css: '#players_list li' })
+    const texts = await Promise.all(items.map(i => i.getText()))
+    return texts.includes(name)
+  }
+  await master.wait(masterSees('Alice'), 10000, 'the player name did not appear on the master')
+
+  // The name is sent again on the new connection after a refresh.
+  await player.navigate().refresh()
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000,
+    'player did not receive the map again after the refresh')
+  await master.wait(masterSees('Alice'), 10000, 'the player name did not survive the refresh')
 })
