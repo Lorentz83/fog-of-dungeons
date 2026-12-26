@@ -28,6 +28,9 @@ export function AsWelcomeMaster(obj: any): WelcomeMaster | null {
 interface WelcomePlayer {
     type?: 'WelcomePlayer';
     config: RTCConfiguration;
+    // Identifies the player within the room: pass it back in JoinRoom when
+    // reconnecting, to resume the same identity.
+    player_id?: string;
 }
 export function AsWelcomePlayer(obj: any): WelcomePlayer | null {
     if (obj.type !== 'WelcomePlayer') return null;
@@ -57,7 +60,10 @@ export class ControlRoom {
 }
 
 export class JoinRoom {
-    constructor(public room: string) { }
+    // player_id is optional: a player reconnecting to a room it already
+    // joined passes the ID received in the previous WelcomePlayer message,
+    // to resume its identity.
+    constructor(public room: string, public player_id?: string) { }
 }
 
 // END shared messages
