@@ -34,7 +34,7 @@ func TestNewRoom_basicConnections(t *testing.T) {
 		t.Fatalf("ControlRoom() returned unexpected error: %v", err)
 	}
 
-	ps, err := p.PlayInRoom(room, player)
+	ps, err := p.PlayInRoom(room, "", player)
 	if err != nil {
 		t.Fatalf("PlayInRoom() returned unexpected error: %v", err)
 	}
@@ -106,11 +106,11 @@ func TestNewRoom_MultiplePlayers(t *testing.T) {
 		t.Fatalf("ControlRoom() returned unexpected error: %v", err)
 	}
 
-	ps1, err := p.PlayInRoom(room, player1)
+	ps1, err := p.PlayInRoom(room, "", player1)
 	if err != nil {
 		t.Fatalf("PlayInRoom() returned unexpected error: %v", err)
 	}
-	ps2, err := p.PlayInRoom(room, player2)
+	ps2, err := p.PlayInRoom(room, "", player2)
 	if err != nil {
 		t.Fatalf("PlayInRoom() returned unexpected error: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestRoomTimeout(t *testing.T) {
 		t.Fatalf("ControlRoom() returned unexpected error: %v", err)
 	}
 
-	ps1, err := p.PlayInRoom(room, player)
+	ps1, err := p.PlayInRoom(room, "", player)
 	if err != nil {
 		t.Fatalf("PlayInRoom() returned unexpected error: %v", err)
 	}
@@ -228,7 +228,11 @@ func TestRoomConcurrentAccess(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			for j := 0; j < iterations; j++ {
-				s := r.addPlayer(conns[(i+j)%numConns])
+				s, err := r.addPlayer("", conns[(i+j)%numConns])
+				if err != nil {
+					t.Errorf("addPlayer() unexpected error: %v", err)
+					return
+				}
 				r.dropPlayer(s)
 			}
 		}(i)
