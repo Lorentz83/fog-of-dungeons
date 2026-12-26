@@ -28,6 +28,9 @@ export function AsWelcomeMaster(obj: any): WelcomeMaster | null {
 interface WelcomePlayer {
     type?: 'WelcomePlayer';
     config: RTCConfiguration;
+    // Identifies the player within the room: pass it back in JoinRoom when
+    // reconnecting, to resume the same identity.
+    player_id?: string;
 }
 export function AsWelcomePlayer(obj: any): WelcomePlayer | null {
     if (obj.type !== 'WelcomePlayer') return null;
@@ -46,6 +49,9 @@ export function AsError(obj: any): Error | null {
 interface NewPlayer {
     type?: 'NewPlayer';
     player_id: string;
+    // Increases for every new seat with the same player ID: the master
+    // ignores announcements older than the one it already handled.
+    generation?: number;
 }
 export function AsNewPlayer(obj: any): NewPlayer | null {
     if (obj.type !== 'NewPlayer') return null;
@@ -57,7 +63,10 @@ export class ControlRoom {
 }
 
 export class JoinRoom {
-    constructor(public room: string) { }
+    // player_id is optional: a player reconnecting to a room it already
+    // joined passes the ID received in the previous WelcomePlayer message,
+    // to resume its identity.
+    constructor(public room: string, public player_id?: string) { }
 }
 
 // END shared messages
@@ -90,11 +99,13 @@ export class Signaler extends EventTarget implements ISignaler {
     }
 
     // connects to the server, the promise is resolved when the connection is established.
+    // Any connection from a previous call still lingering is dropped first.
     connect(): Promise<void> {
+        this._s?.close(); // Drop a leftover connection, if any.
         const socket = new WebSocket(this._url);
+        this._s = socket;
         const _sPromise = new Promise<void>((resolve, reject) => {
             socket.addEventListener('open', (ev) => {
-                this._s = socket;
                 resolve();
             });
             socket.addEventListener('error', (ev) => {
@@ -106,7 +117,9 @@ export class Signaler extends EventTarget implements ISignaler {
                 this.onMessage(msg);
             });
             socket.addEventListener('close', (ev) => {
-                this.dispatchEvent(new Event('onMessage'));
+                if ( this._s !== socket ) {
+                    return; // A newer connection replaced this one.
+                }
                 this._s = undefined;
                 this.onDisconnection();
             });

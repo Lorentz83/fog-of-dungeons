@@ -7,6 +7,7 @@ export class PeerConnection {
     private _peer?: RTCPeerConnection;
     private _data?: RTCDataChannel;
     private _pending: string[] = [];
+    private _closed = false;
 
     // onConnectionChange is called with (true, false) as soon as the
     // connection is established, with (false, false) on a transient
@@ -32,7 +33,11 @@ export class PeerConnection {
     connect(config: RTCConfiguration, signaler: ISignaler, polite: boolean) {
       console.log('webRTC config', config, 'politeness', polite);
 
+      this._closed = false;
       const pc = new RTCPeerConnection(config);
+      // Keep the raw connection from the start: close() must be able to
+      // close it even if ICE never reaches the connected state.
+      this._peer = pc;
 
       const makeDataChannel = () => {
         const dc = pc.createDataChannel('data', {
@@ -53,10 +58,17 @@ export class PeerConnection {
         this._data = makeDataChannel();
       }
 
-      pc.onicecandidate = ({ candidate }) => signaler.send({ candidate: candidate });
+      pc.onicecandidate = ({ candidate }) => {
+        if ( !this._closed ) {
+          signaler.send({ candidate: candidate });
+        }
+      };
 
       let makingOffer = false;
       pc.onnegotiationneeded = async () => {
+        if ( this._closed ) {
+          return;
+        }
         // This is called as soon as we end.
         try {
           makingOffer = true;
@@ -112,10 +124,18 @@ export class PeerConnection {
         }
       };
       signaler.onMessage = (msg: any) => {
-        handling = handling.then(() => handleMessage(msg));
+        handling = handling.then(() => {
+          if ( this._closed ) {
+            return;
+          }
+          return handleMessage(msg);
+        });
       };
 
       pc.oniceconnectionstatechange = () => {
+        if ( this._closed ) {
+          return;
+        }
         console.log('oniceconnectionstatechange', pc.iceConnectionState);
         // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/iceConnectionState#value
         // new -> checking -> connected -> completed
@@ -149,13 +169,20 @@ export class PeerConnection {
     }
 
     close() {
+      this._closed = true;
       this._data?.close();
       this._peer?.close();
+      this._data = undefined;
+      this._peer = undefined;
+      this._pending = [];
     }
 
     // send sends the message, or saves it if the data channel is not open
     // yet: it will be sent as soon as the channel is ready.
     send(msg: string) {
+      if ( this._closed ) {
+        return;
+      }
       if ( this._data && this._data.readyState === 'open' ) {
         this._data.send(msg);
         return;
