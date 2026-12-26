@@ -2,11 +2,18 @@ import { PeerConnection } from './api-p2p.mjs';
 import { AsError, AsNegotiation, AsNewPlayer, AsWelcomeMaster, AsWelcomePlayer, ControlRoom, ISignaler, JoinRoom, Signaler } from './api-server.mjs';
 import { PositionedMarker } from './common.mjs';
 
+// PlayerInfo is the public roster entry of a connected player.
+export interface PlayerInfo {
+  id: string;
+  name: string;
+}
+
 // Is the connection that a player establishes to a master.
 export class PlayerPeerConnection {
   private _roomID;
   private _controlConn: Signaler;
   private _master?: PeerConnection;
+  private _name = '';
 
   onMap = (data: string) => { };
   onMarkers = (data: PositionedMarker[]) => { };
@@ -22,6 +29,13 @@ export class PlayerPeerConnection {
 
   send(msg: any):void {
     this._master?.send(JSON.stringify(msg));
+  }
+
+  // setName sets the display name sent to the master. It is sent on every
+  // (re)connection, so that the master can show it in the roster.
+  setName(name: string) {
+    this._name = name;
+    this.send({ type: 'name', name: name });
   }
 
   // The player ID is kept for the whole life of the tab (it survives page
@@ -88,6 +102,11 @@ export class PlayerPeerConnection {
     // newWebRTCDataConnection takes ownership of the control connection,
     // overwriting the onMessage callback.
     master.connect(config, this._controlConn, true);
+    if ( this._name ) {
+      // Queued until the data channel is open, and re-sent on every
+      // reconnection.
+      master.send(JSON.stringify({ type: 'name', name: this._name }));
+    }
 
     master.onConnectionChange = (connected) => {
       if ( connected ) {
@@ -215,6 +234,8 @@ export class MasterPeerConnection {
   // seat may announce itself late: its generation is older, so it must
   // not replace the connection of the current seat.
   private _generations = new Map<string, number>();
+  // The display names of the connected players, indexed by player ID.
+  private _names = new Map<string, string>();
   private _controlConn: Signaler;
   private _rtcConfig: RTCConfiguration = {};
 
@@ -228,7 +249,16 @@ export class MasterPeerConnection {
   // Callback to signal the number of players connected.
   onPlayersChange = (players: number) => {};
 
+  // Callback to signal the roster of connected players.
+  onRosterChange = (players: PlayerInfo[]) => {};
+
   onPlayerMessage = (playerID: string, message: any) => {};
+
+  private _emitRoster() {
+    const roster: PlayerInfo[] = [];
+    this._names.forEach((name, id) => roster.push({ id: id, name: name }));
+    this.onRosterChange(roster);
+  }
 
   constructor(roomID: string) {
     let auth = ''
@@ -278,6 +308,8 @@ export class MasterPeerConnection {
           console.log(`player ${id} reconnecting, replacing the old connection`);
           if ( this._players.get(id) === old ) {
             this._players.delete(id);
+            this._names.delete(id);
+            this._emitRoster();
           }
           old.close();
           this.onPlayersChange(this._players.size);
@@ -294,8 +326,18 @@ export class MasterPeerConnection {
           if ( connected ) {
             console.log(`player ${id} connected`);
             this._players.set(id, c);
+            if ( !this._names.has(id) ) {
+              this._names.set(id, '');
+            }
+            this._emitRoster();
             c.onMessage = (msg: string) => {
               const o = JSON.parse(msg);
+              if ( o.type === 'name' ) {
+                const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '';
+                this._names.set(id, name);
+                this._emitRoster();
+                return;
+              }
               this.onPlayerMessage(id, o);
             };
             // Send the current state to the new player right away:
@@ -313,6 +355,8 @@ export class MasterPeerConnection {
             // reconnected player may have already replaced it.
             if ( this._players.get(id) === c ) {
               this._players.delete(id);
+              this._names.delete(id);
+              this._emitRoster();
             }
             if ( terminal && this._connections.get(id) === c ) {
               this._connections.delete(id);
@@ -340,6 +384,8 @@ export class MasterPeerConnection {
     this._connections.clear();
     this._players.clear();
     this._generations.clear();
+    this._names.clear();
+    this._emitRoster();
   }
 
   async sendMap(data: string) {

@@ -117,4 +117,23 @@ describe('MasterPeerConnection', () => {
     expect(FakePC.instances.length).toBe(2)
     expect((master as any)._connections.get('pABC123')).not.toBe(firstConn)
   })
+
+  it('tracks the display names of the connected players', async () => {
+    const rosters: any[] = []
+    const master = new MasterPeerConnection('room')
+    master.onRosterChange = (roster) => rosters.push(roster)
+    const ws = FakeWS.instances[0]
+    ws.emit('open')
+    await flush()
+
+    newPlayer(ws, 'pABC123', 1)
+    const raw = FakePC.instances[0]
+    raw.iceConnectionState = 'connected'
+    raw.oniceconnectionstatechange()
+
+    const conn = (master as any)._players.get('pABC123')
+    conn.onMessage(JSON.stringify({ type: 'name', name: '  Alice  ' }))
+
+    expect(rosters[rosters.length - 1]).toEqual([{ id: 'pABC123', name: 'Alice' }])
+  })
 })
