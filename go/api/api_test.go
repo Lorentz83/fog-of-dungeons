@@ -302,6 +302,91 @@ func TestGenAuthFallback(t *testing.T) {
 	}
 }
 
+func TestSignalerPlayerResumeID(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	srv := newTestServer(t, "/api/")
+
+	// The master creates the room.
+	m := dial(t, ctx, srv, "/api/master")
+	if err := wsjson.Write(ctx, m, protocol.ControlRoom{Room: "resume", Secret: "s3cr3t"}); err != nil {
+		t.Fatalf("cannot write ControlRoom: %v", err)
+	}
+	var welcome protocol.WelcomeMaster
+	if err := wsjson.Read(ctx, m, &welcome); err != nil {
+		t.Fatalf("cannot read WelcomeMaster: %v", err)
+	}
+
+	// A player joins and learns its ID from the welcome message.
+	p1 := dial(t, ctx, srv, "/api/player")
+	if err := wsjson.Write(ctx, p1, protocol.JoinRoom{Room: "resume"}); err != nil {
+		t.Fatalf("cannot write JoinRoom: %v", err)
+	}
+	var w1 protocol.WelcomePlayer
+	if err := wsjson.Read(ctx, p1, &w1); err != nil {
+		t.Fatalf("cannot read WelcomePlayer: %v", err)
+	}
+	if w1.PlayerID == "" {
+		t.Fatal("want a non empty player ID in the welcome message")
+	}
+
+	// The master is notified about the new player.
+	var np protocol.NewPlayer
+	if err := wsjson.Read(ctx, m, &np); err != nil {
+		t.Fatalf("cannot read NewPlayer: %v", err)
+	}
+	if np.PlayerID != w1.PlayerID {
+		t.Errorf("master saw player %q, want %q", np.PlayerID, w1.PlayerID)
+	}
+
+	// The player reconnects, passing its ID back.
+	p2 := dial(t, ctx, srv, "/api/player")
+	if err := wsjson.Write(ctx, p2, protocol.JoinRoom{Room: "resume", PlayerID: w1.PlayerID}); err != nil {
+		t.Fatalf("cannot write JoinRoom: %v", err)
+	}
+	var w2 protocol.WelcomePlayer
+	if err := wsjson.Read(ctx, p2, &w2); err != nil {
+		t.Fatalf("cannot read WelcomePlayer: %v", err)
+	}
+	if w2.PlayerID != w1.PlayerID {
+		t.Errorf("reconnecting player got ID %q, want %q", w2.PlayerID, w1.PlayerID)
+	}
+
+	// The master sees the same player again, not a new one.
+	var np2 protocol.NewPlayer
+	if err := wsjson.Read(ctx, m, &np2); err != nil {
+		t.Fatalf("cannot read NewPlayer: %v", err)
+	}
+	if np2.PlayerID != w1.PlayerID {
+		t.Errorf("master saw player %q after the reconnection, want %q", np2.PlayerID, w1.PlayerID)
+	}
+
+	// The player refreshes the page: the old connection is closed and
+	// cleaned up server side, the identity is resumed anyway.
+	p1.CloseNow()
+	p3 := dial(t, ctx, srv, "/api/player")
+	if err := wsjson.Write(ctx, p3, protocol.JoinRoom{Room: "resume", PlayerID: w1.PlayerID}); err != nil {
+		t.Fatalf("cannot write JoinRoom: %v", err)
+	}
+	var w3 protocol.WelcomePlayer
+	if err := wsjson.Read(ctx, p3, &w3); err != nil {
+		t.Fatalf("cannot read WelcomePlayer: %v", err)
+	}
+	if w3.PlayerID != w1.PlayerID {
+		t.Errorf("player refreshing the page got ID %q, want %q", w3.PlayerID, w1.PlayerID)
+	}
+
+	// And the master sees the same player once more.
+	var np3 protocol.NewPlayer
+	if err := wsjson.Read(ctx, m, &np3); err != nil {
+		t.Fatalf("cannot read NewPlayer: %v", err)
+	}
+	if np3.PlayerID != w1.PlayerID {
+		t.Errorf("master saw player %q after the refresh, want %q", np3.PlayerID, w1.PlayerID)
+	}
+}
+
 func TestSignalerEndToEnd(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
