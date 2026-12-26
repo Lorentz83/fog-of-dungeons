@@ -52,8 +52,10 @@ class FakeWS {
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve() }
 
-function newPlayer(ws: FakeWS, id: string) {
-  ws.emit('message', { data: JSON.stringify({ type: 'NewPlayer', player_id: id }) })
+function newPlayer(ws: FakeWS, id: string, generation?: number) {
+  ws.emit('message', {
+    data: JSON.stringify({ type: 'NewPlayer', player_id: id, generation: generation }),
+  })
 }
 
 describe('MasterPeerConnection', () => {
@@ -92,5 +94,27 @@ describe('MasterPeerConnection', () => {
     newRaw.iceConnectionState = 'connected'
     newRaw.oniceconnectionstatechange()
     expect((master as any)._players.get('pABC123')).toBe(newConn)
+  })
+
+  it('ignores a late announcement from a replaced seat', async () => {
+    const master = new MasterPeerConnection('room')
+    const ws = FakeWS.instances[0]
+    ws.emit('open')
+    await flush()
+
+    newPlayer(ws, 'pABC123', 2)
+    const firstConn = (master as any)._connections.get('pABC123')
+    expect(FakePC.instances.length).toBe(1)
+
+    // A NewPlayer from the previous seat arrives late: it must not replace
+    // the current connection.
+    newPlayer(ws, 'pABC123', 1)
+    expect(FakePC.instances.length).toBe(1)
+    expect((master as any)._connections.get('pABC123')).toBe(firstConn)
+
+    // A newer seat is accepted as usual.
+    newPlayer(ws, 'pABC123', 3)
+    expect(FakePC.instances.length).toBe(2)
+    expect((master as any)._connections.get('pABC123')).not.toBe(firstConn)
   })
 })

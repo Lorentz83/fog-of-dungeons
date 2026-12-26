@@ -211,6 +211,10 @@ export class MasterPeerConnection {
   // reconnecting player reuses its ID, so the old connection must be
   // replaceable even if it never reached the connected state.
   private _connections = new Map<string, ToPlayerConnection>();
+  // The newest seat generation announced for each player ID. A replaced
+  // seat may announce itself late: its generation is older, so it must
+  // not replace the connection of the current seat.
+  private _generations = new Map<string, number>();
   private _controlConn: Signaler;
   private _rtcConfig: RTCConfiguration = {};
 
@@ -252,10 +256,21 @@ export class MasterPeerConnection {
         // TODO better error handling.
       } else if (welcome) {
         this._rtcConfig = welcome.config;
+        // A new master session starts a new generation sequence.
+        this._generations.clear();
         sessionStorage.setItem('room:' + welcome.room, welcome.secret);
         this.onConnectionChange(welcome.room);
       } else if (newPlayer) {
         const id = newPlayer.player_id;
+        const generation = newPlayer.generation ?? 0;
+        const known = this._generations.get(id);
+        if ( known !== undefined && generation < known ) {
+          // The announcement belongs to a seat which has already been
+          // replaced: it must not tear down the current connection.
+          console.log(`ignoring stale announcement for player ${id}`);
+          return;
+        }
+        this._generations.set(id, generation);
         // A reconnecting player reuses its ID: replace the old connection,
         // if any, so that the player is not duplicated.
         const old = this._connections.get(id);
@@ -324,6 +339,7 @@ export class MasterPeerConnection {
     })
     this._connections.clear();
     this._players.clear();
+    this._generations.clear();
   }
 
   async sendMap(data: string) {

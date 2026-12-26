@@ -49,6 +49,9 @@ export function AsError(obj: any): Error | null {
 interface NewPlayer {
     type?: 'NewPlayer';
     player_id: string;
+    // Increases for every new seat with the same player ID: the master
+    // ignores announcements older than the one it already handled.
+    generation?: number;
 }
 export function AsNewPlayer(obj: any): NewPlayer | null {
     if (obj.type !== 'NewPlayer') return null;
