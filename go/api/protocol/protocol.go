@@ -1,9 +1,14 @@
 // Package protocol contains the messages sent between server and clients.
 //
-// 1. The player must connect to `player` handler using a webRTC connection.
-// 2. The player must send a JoinRoom message.
-// 3. The server answers with a WelcomePlayer message.
-// 4. Negotiation messages are forwarded from player to master, and vice versa, as they arrive.
+//  1. The player must connect to `player` handler using a webRTC connection.
+//  2. The player must send a JoinRoom message.
+//  3. The server answers with a WelcomePlayer message, which carries the
+//     player ID within the room.
+//  4. Negotiation messages are forwarded from player to master, and vice versa, as they arrive.
+//
+// A player reconnecting to a room it already joined can pass its previous
+// player ID in the JoinRoom message to resume its identity: the master sees
+// the same player again, not a new one.
 //
 // 1. The master must connect to `master` handler using a webRTC connection.
 // 2. The master must send ControlRoom message.
@@ -91,6 +96,11 @@ func (w WelcomeMaster) MarshalJSON() ([]byte, error) {
 type WelcomePlayer struct {
 	// Config is the webRTC configuration to use.
 	Config RTCConfiguration `json:"config"`
+	// PlayerID identifies the player within the room.
+	// A player willing to reconnect to the same room should store it and
+	// pass it back in the JoinRoom message, to resume its identity instead
+	// of appearing to the master as a new player.
+	PlayerID string `json:"player_id"`
 }
 
 func (w WelcomePlayer) MarshalJSON() ([]byte, error) {
@@ -132,6 +142,11 @@ type ControlRoom struct {
 // JoinRoom is the first message that a player must send once connected.
 type JoinRoom struct {
 	Room string `json:"room"`
+	// PlayerID is optional: a player reconnecting to a room it already
+	// joined can pass the ID received in the previous WelcomePlayer message
+	// to resume its identity. Only well formed IDs are honored, any other
+	// value gets a fresh ID assigned.
+	PlayerID string `json:"player_id,omitempty"`
 }
 
 // Error represents an error over the wire.
