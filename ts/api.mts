@@ -176,7 +176,10 @@ class ToPlayerConnection {
 
     this._conn.onMessage = (msg: any) => this.onMessage(msg);
     this._conn.onConnectionChange = (connected: boolean, terminal: boolean) => {
-      if ( terminal && !this._closed ) {
+      if ( this._closed ) {
+        return;
+      }
+      if ( terminal ) {
         // The connection is gone for good: release the RTCPeerConnection
         // and the listener on the control connection. Without this, both
         // would leak for every player that ever joined the room.
@@ -270,6 +273,9 @@ export class MasterPeerConnection {
         const c = new ToPlayerConnection(s, this._rtcConfig);
         this._connections.set(id, c);
         c.onPeerConnectionChange = (connected: boolean, terminal: boolean) => {
+          if ( this._connections.get(id) !== c ) {
+            return; // A newer connection replaced this one.
+          }
           if ( connected ) {
             console.log(`player ${id} connected`);
             this._players.set(id, c);
