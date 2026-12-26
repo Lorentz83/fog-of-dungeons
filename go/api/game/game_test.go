@@ -2,6 +2,7 @@ package game
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -375,6 +376,21 @@ func TestPlayerResumeID(t *testing.T) {
 	var msg protocol.Negotiation
 	if err := wsjson.Read(ctx, playerControl1, &msg); err == nil {
 		t.Error("the old player connection should have been closed")
+	}
+}
+
+func TestNewPlayerIDFallbackRandom(t *testing.T) {
+	oldRandRead := randRead
+	randRead = func(b []byte) (int, error) { return 0, errors.New("no entropy left") }
+	t.Cleanup(func() { randRead = oldRandRead })
+
+	r := &room{players: map[string]*PlayerSeat{}}
+	id, err := r.newPlayerID()
+	if err != nil {
+		t.Fatalf("newPlayerID() unexpected error: %v", err)
+	}
+	if !validPlayerID(id) {
+		t.Errorf("fallback generated ID %q is not well formed", id)
 	}
 }
 

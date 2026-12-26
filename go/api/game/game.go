@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	mrand "math/rand/v2"
 	"strings"
 	"sync"
 	"time"
@@ -168,6 +169,10 @@ func (r *room) addPlayer(requestedID string, c *websocket.Conn) (*PlayerSeat, er
 // Keep in sync with the room ID alphabet in package api.
 var idAlphabet = ([]rune)("23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ")
 
+// randRead is crypto/rand.Read as a variable, so the tests can simulate
+// its failure.
+var randRead = crand.Read
+
 const (
 	playerIDPrefix      = "p"
 	playerIDRandomRunes = 6
@@ -193,12 +198,19 @@ func validPlayerID(id string) bool {
 // impersonate a different one by guessing its ID: the ID is what the master
 // uses to tell the players apart.
 //
+// If the OS entropy source is unavailable it falls back to a weaker
+// pseudo random source: player IDs are not secrets, and refusing new
+// players would be worse than a weaker ID.
+//
 // It must be called with r.m held.
 func (r *room) newPlayerID() (string, error) {
 	for i := 0; i < 10; i++ {
 		b := make([]byte, playerIDRandomRunes)
-		if _, err := crand.Read(b); err != nil {
-			return "", fmt.Errorf("cannot read random bytes: %w", err)
+		if _, err := randRead(b); err != nil {
+			log.Printf("crypto/rand is unavailable (%v): falling back to a weaker math/rand source for player IDs", err)
+			for j := range b {
+				b[j] = byte(mrand.UintN(256))
+			}
 		}
 		id := playerIDPrefix
 		for _, x := range b {
