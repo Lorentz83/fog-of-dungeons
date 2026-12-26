@@ -102,14 +102,15 @@ export class PlayerPeerConnection {
     // newWebRTCDataConnection takes ownership of the control connection,
     // overwriting the onMessage callback.
     master.connect(config, this._controlConn, true);
-    if ( this._name ) {
-      // Queued until the data channel is open, and re-sent on every
-      // reconnection.
-      master.send(JSON.stringify({ type: 'name', name: this._name }));
-    }
 
     master.onConnectionChange = (connected) => {
       if ( connected ) {
+        if ( this._name ) {
+          // Queued until the data channel is open. Sent on every
+          // (re)connection, including an ICE recovery, so that the master
+          // always has the current name.
+          master.send(JSON.stringify({ type: 'name', name: this._name }));
+        }
         this.onConnectionChange(this._roomID);
       } else {
         this.onConnectionChange(false);
