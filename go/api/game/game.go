@@ -116,6 +116,11 @@ type room struct {
 
 	master  *MasterSeat
 	players map[string]*PlayerSeat
+
+	// nextGeneration is incremented for every new seat, so that the master
+	// can tell a current NewPlayer announcement from a late one belonging
+	// to a seat which has already been replaced.
+	nextGeneration uint64
 }
 
 // addPlayer adds a player connection to the room and returns its seat.
@@ -147,10 +152,12 @@ func (r *room) addPlayer(requestedID string, c *websocket.Conn) (*PlayerSeat, er
 		old.invalidate()
 	}
 
+	r.nextGeneration++
 	s := &PlayerSeat{
-		id:   id,
-		room: r,
-		conn: c,
+		id:         id,
+		room:       r,
+		conn:       c,
+		generation: r.nextGeneration,
 	}
 	r.players[id] = s
 
@@ -281,9 +288,10 @@ type PlayerSeat struct {
 	// m protects all the fields.
 	m sync.RWMutex
 
-	id   string
-	room *room
-	conn *websocket.Conn
+	id         string
+	room       *room
+	conn       *websocket.Conn
+	generation uint64
 }
 
 // PlayerID returns the ID of the player within its room.
@@ -295,7 +303,7 @@ func (s *PlayerSeat) PlayerID() string {
 
 // AskJoin sends a join request to the master.
 func (s *PlayerSeat) AskJoin(ctx context.Context) error {
-	return s.room.Master().toMaster(ctx, protocol.NewPlayer{PlayerID: s.id})
+	return s.room.Master().toMaster(ctx, protocol.NewPlayer{PlayerID: s.id, Generation: s.generation})
 }
 
 // ToMaster sends a json message to the master.

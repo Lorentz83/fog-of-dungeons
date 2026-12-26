@@ -339,6 +339,9 @@ func TestSignalerPlayerResumeID(t *testing.T) {
 	if np.PlayerID != w1.PlayerID {
 		t.Errorf("master saw player %q, want %q", np.PlayerID, w1.PlayerID)
 	}
+	if np.Generation == 0 {
+		t.Error("want a non zero generation in the first NewPlayer")
+	}
 
 	// The player reconnects, passing its ID back.
 	p2 := dial(t, ctx, srv, "/api/player")
@@ -360,6 +363,9 @@ func TestSignalerPlayerResumeID(t *testing.T) {
 	}
 	if np2.PlayerID != w1.PlayerID {
 		t.Errorf("master saw player %q after the reconnection, want %q", np2.PlayerID, w1.PlayerID)
+	}
+	if np2.Generation <= np.Generation {
+		t.Errorf("reconnected generation = %d, want > %d", np2.Generation, np.Generation)
 	}
 
 	// The player refreshes the page: the old connection is closed and
@@ -384,6 +390,9 @@ func TestSignalerPlayerResumeID(t *testing.T) {
 	}
 	if np3.PlayerID != w1.PlayerID {
 		t.Errorf("master saw player %q after the refresh, want %q", np3.PlayerID, w1.PlayerID)
+	}
+	if np3.Generation <= np2.Generation {
+		t.Errorf("refreshed generation = %d, want > %d", np3.Generation, np2.Generation)
 	}
 }
 

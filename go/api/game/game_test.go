@@ -311,6 +311,9 @@ func TestPlayerResumeID(t *testing.T) {
 	if ps2.PlayerID() != id {
 		t.Errorf("reconnecting player got ID %q, want %q", ps2.PlayerID(), id)
 	}
+	if ps2.generation <= ps1.generation {
+		t.Errorf("reconnected seat generation = %d, want > %d", ps2.generation, ps1.generation)
+	}
 	if n := playerCount(ps2.room); n != 1 {
 		t.Errorf("got %v players after the reconnection, want 1", n)
 	}
@@ -343,6 +346,9 @@ func TestPlayerResumeID(t *testing.T) {
 	}
 	if ps3.PlayerID() == id {
 		t.Error("the new player must not take over the ID of another player")
+	}
+	if ps3.generation <= ps2.generation {
+		t.Errorf("new seat generation = %d, want > %d", ps3.generation, ps2.generation)
 	}
 	if n := playerCount(ps3.room); n != 2 {
 		t.Errorf("got %v players, want 2", n)

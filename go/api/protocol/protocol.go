@@ -169,6 +169,11 @@ func (e Error) MarshalJSON() ([]byte, error) {
 // NewPlayer is sent to the master to notify there is a new player who wants to connect.
 type NewPlayer struct {
 	PlayerID string `json:"player_id"`
+	// Generation identifies the seat within the room. It increases every
+	// time a player ID is assigned to a new connection, so the master can
+	// ignore a late announcement belonging to a seat which has already
+	// been replaced.
+	Generation uint64 `json:"generation,omitempty"`
 }
 
 func (n NewPlayer) MarshalJSON() ([]byte, error) {

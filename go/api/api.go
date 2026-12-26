@@ -171,6 +171,7 @@ func (s *Signaler) player(ctx context.Context, c *websocket.Conn) {
 	if err := wsjson.Write(ctx, c, protocol.WelcomePlayer{Config: s.config, PlayerID: seat.PlayerID()}); err != nil {
 		log.Printf("cannot send config to player: %v", err)
 		c.CloseNow()
+		return
 	}
 
 	if err := seat.AskJoin(ctx); err != nil {
