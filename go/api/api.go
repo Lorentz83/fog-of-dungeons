@@ -159,22 +159,21 @@ func (s *Signaler) player(ctx context.Context, c *websocket.Conn) {
 		return
 	}
 
-	seat, err := s.place.PlayInRoom(m.Room, m.PlayerID, c)
+	room, err := s.place.PlayInRoom(m.Room, c)
 	if err != nil {
 		jError(ctx, c, err.Error())
 		c.Close(websocket.StatusUnsupportedData, "Not Found")
 		return
 	}
 
-	defer seat.Leave()
+	defer room.Leave()
 
-	if err := wsjson.Write(ctx, c, protocol.WelcomePlayer{Config: s.config, PlayerID: seat.PlayerID()}); err != nil {
+	if err := wsjson.Write(ctx, c, protocol.WelcomePlayer{Config: s.config}); err != nil {
 		log.Printf("cannot send config to player: %v", err)
 		c.CloseNow()
-		return
 	}
 
-	if err := seat.AskJoin(ctx); err != nil {
+	if err := room.AskJoin(ctx); err != nil {
 		jError(ctx, c, err.Error())
 		return
 	}
@@ -188,7 +187,7 @@ func (s *Signaler) player(ctx context.Context, c *websocket.Conn) {
 			return
 		}
 
-		if err := seat.ToMaster(ctx, m); err != nil {
+		if err := room.ToMaster(ctx, m); err != nil {
 			jError(ctx, c, err.Error())
 			continue
 		}

@@ -28,9 +28,6 @@ export function AsWelcomeMaster(obj: any): WelcomeMaster | null {
 interface WelcomePlayer {
     type?: 'WelcomePlayer';
     config: RTCConfiguration;
-    // Identifies the player within the room: pass it back in JoinRoom when
-    // reconnecting, to resume the same identity.
-    player_id?: string;
 }
 export function AsWelcomePlayer(obj: any): WelcomePlayer | null {
     if (obj.type !== 'WelcomePlayer') return null;
@@ -49,9 +46,6 @@ export function AsError(obj: any): Error | null {
 interface NewPlayer {
     type?: 'NewPlayer';
     player_id: string;
-    // Increases for every new seat with the same player ID: the master
-    // ignores announcements older than the one it already handled.
-    generation?: number;
 }
 export function AsNewPlayer(obj: any): NewPlayer | null {
     if (obj.type !== 'NewPlayer') return null;
@@ -63,10 +57,7 @@ export class ControlRoom {
 }
 
 export class JoinRoom {
-    // player_id is optional: a player reconnecting to a room it already
-    // joined passes the ID received in the previous WelcomePlayer message,
-    // to resume its identity.
-    constructor(public room: string, public player_id?: string) { }
+    constructor(public room: string) { }
 }
 
 // END shared messages

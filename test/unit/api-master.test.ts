@@ -52,9 +52,9 @@ class FakeWS {
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve() }
 
-function newPlayer(ws: FakeWS, id: string, generation?: number) {
+function newPlayer(ws: FakeWS, id: string) {
   ws.emit('message', {
-    data: JSON.stringify({ type: 'NewPlayer', player_id: id, generation: generation }),
+    data: JSON.stringify({ type: 'NewPlayer', player_id: id }),
   })
 }
 
@@ -66,59 +66,75 @@ describe('MasterPeerConnection', () => {
     ;(globalThis as any).WebSocket = FakeWS
   })
 
-  it('ignores events from a connection replaced while negotiating', async () => {
+  it('replaces the old connection when a player reconnects with the same P2P client ID', async () => {
+    const counts: number[] = []
+    const rosters: any[] = []
     const master = new MasterPeerConnection('room')
+    master.onPlayersChange = (n) => counts.push(n)
+    master.onRosterChange = (r) => rosters.push(r)
     const ws = FakeWS.instances[0]
     ws.emit('open')
     await flush()
 
-    newPlayer(ws, 'pABC123')
-    const oldRaw = FakePC.instances[0]
-    const oldConn = (master as any)._connections.get('pABC123')
+    newPlayer(ws, 'p001')
+    const raw1 = FakePC.instances[0]
+    const conn1 = (master as any)._connections.get('p001')
+    raw1.iceConnectionState = 'connected'
+    raw1.oniceconnectionstatechange()
+    conn1.onMessage(JSON.stringify({ type: 'hello', id: 'client-1', name: 'Alice' }))
 
-    // The same player reconnects before the first attempt finished
-    // negotiating: the old connection must be replaced and closed.
-    newPlayer(ws, 'pABC123')
-    const newRaw = FakePC.instances[1]
-    const newConn = (master as any)._connections.get('pABC123')
-    expect(newConn).not.toBe(oldConn)
-    expect(oldRaw.closed).toBe(true)
+    expect(counts[counts.length - 1]).toBe(1)
+    expect(rosters[rosters.length - 1]).toEqual([{ id: 'client-1', name: 'Alice' }])
 
-    // A late ICE event from the replaced connection must not put it back
-    // in the roster.
-    oldRaw.iceConnectionState = 'connected'
-    oldRaw.oniceconnectionstatechange()
-    expect((master as any)._players.get('pABC123')).toBeUndefined()
+    // The player refreshes and connects over a new WebSocket seat (p002)
+    // with the same P2P client ID: the old connection must be closed and replaced.
+    newPlayer(ws, 'p002')
+    const raw2 = FakePC.instances[1]
+    const conn2 = (master as any)._connections.get('p002')
+    raw2.iceConnectionState = 'connected'
+    raw2.oniceconnectionstatechange()
+    conn2.onMessage(JSON.stringify({ type: 'hello', id: 'client-1', name: 'Alice' }))
 
-    // The current connection is still tracked normally.
-    newRaw.iceConnectionState = 'connected'
-    newRaw.oniceconnectionstatechange()
-    expect((master as any)._players.get('pABC123')).toBe(newConn)
+    expect(raw1.closed).toBe(true)
+    expect((master as any)._players.get('client-1')).toBe(conn2)
+    expect(counts[counts.length - 1]).toBe(1)
+    expect(rosters[rosters.length - 1]).toEqual([{ id: 'client-1', name: 'Alice' }])
+
+    // A late disconnect from the replaced connection must not drop the current player.
+    raw1.iceConnectionState = 'failed'
+    raw1.oniceconnectionstatechange()
+    expect((master as any)._players.get('client-1')).toBe(conn2)
   })
 
-  it('ignores a late announcement from a replaced seat', async () => {
+  it('keeps distinct players separate even if they share a display name', async () => {
+    const rosters: any[] = []
     const master = new MasterPeerConnection('room')
+    master.onRosterChange = (r) => rosters.push(r)
     const ws = FakeWS.instances[0]
     ws.emit('open')
     await flush()
 
-    newPlayer(ws, 'pABC123', 2)
-    const firstConn = (master as any)._connections.get('pABC123')
-    expect(FakePC.instances.length).toBe(1)
+    newPlayer(ws, 'p001')
+    FakePC.instances[0].iceConnectionState = 'connected'
+    FakePC.instances[0].oniceconnectionstatechange()
+    ;(master as any)._connections.get('p001').onMessage(
+      JSON.stringify({ type: 'hello', id: 'client-1', name: 'Alex' }),
+    )
 
-    // A NewPlayer from the previous seat arrives late: it must not replace
-    // the current connection.
-    newPlayer(ws, 'pABC123', 1)
-    expect(FakePC.instances.length).toBe(1)
-    expect((master as any)._connections.get('pABC123')).toBe(firstConn)
+    newPlayer(ws, 'p002')
+    FakePC.instances[1].iceConnectionState = 'connected'
+    FakePC.instances[1].oniceconnectionstatechange()
+    ;(master as any)._connections.get('p002').onMessage(
+      JSON.stringify({ type: 'hello', id: 'client-2', name: 'Alex' }),
+    )
 
-    // A newer seat is accepted as usual.
-    newPlayer(ws, 'pABC123', 3)
-    expect(FakePC.instances.length).toBe(2)
-    expect((master as any)._connections.get('pABC123')).not.toBe(firstConn)
+    expect(rosters[rosters.length - 1]).toEqual([
+      { id: 'client-1', name: 'Alex' },
+      { id: 'client-2', name: 'Alex' },
+    ])
   })
 
-  it('tracks the display names of the connected players', async () => {
+  it('updates the display name of a connected player', async () => {
     const rosters: any[] = []
     const master = new MasterPeerConnection('room')
     master.onRosterChange = (roster) => rosters.push(roster)
@@ -126,14 +142,15 @@ describe('MasterPeerConnection', () => {
     ws.emit('open')
     await flush()
 
-    newPlayer(ws, 'pABC123', 1)
-    const raw = FakePC.instances[0]
-    raw.iceConnectionState = 'connected'
-    raw.oniceconnectionstatechange()
+    newPlayer(ws, 'p001')
+    FakePC.instances[0].iceConnectionState = 'connected'
+    FakePC.instances[0].oniceconnectionstatechange()
 
-    const conn = (master as any)._players.get('pABC123')
+    const conn = (master as any)._connections.get('p001')
+    conn.onMessage(JSON.stringify({ type: 'hello', id: 'client-1', name: '' }))
+    expect(rosters[rosters.length - 1]).toEqual([{ id: 'client-1', name: '' }])
+
     conn.onMessage(JSON.stringify({ type: 'name', name: '  Alice  ' }))
-
-    expect(rosters[rosters.length - 1]).toEqual([{ id: 'pABC123', name: 'Alice' }])
+    expect(rosters[rosters.length - 1]).toEqual([{ id: 'client-1', name: 'Alice' }])
   })
 })
