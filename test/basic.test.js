@@ -140,9 +140,10 @@ test('Map switcher swaps maps preserving their state and the room', async () => 
   const room = await roomID(driver)
   expect(room).toBeTruthy()
 
-  // Map B is fully fogged and has no markers.
-  expect((await fogPixel(driver, 50, 50))[3]).toBe(255)
-  expect(await markerCount(driver)).toBe(0)
+  // Map B is fully fogged and has no markers. The new map may still be
+  // loading, so wait instead of reading the previous map's canvas.
+  await driver.wait(async () => (await fogPixel(driver, 50, 50))[3] === 255, 10000, 'map B is not fully fogged')
+  await driver.wait(async () => (await markerCount(driver)) === 0, 10000, 'map B has markers')
 
   // Swap to map A from the sidebar: its state is restored and the room
   // (hence the connected players) is preserved.

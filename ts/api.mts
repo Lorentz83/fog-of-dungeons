@@ -2,11 +2,18 @@ import { PeerConnection } from './api-p2p.mjs';
 import { AsError, AsNegotiation, AsNewPlayer, AsWelcomeMaster, AsWelcomePlayer, ControlRoom, ISignaler, JoinRoom, Signaler } from './api-server.mjs';
 import { PositionedMarker } from './common.mjs';
 
+// PlayerInfo is the public roster entry of a connected player.
+export interface PlayerInfo {
+  id: string;
+  name: string;
+}
+
 // Is the connection that a player establishes to a master.
 export class PlayerPeerConnection {
   private _roomID;
   private _controlConn: Signaler;
   private _master?: PeerConnection;
+  private _name = '';
 
   onMap = (data: string) => { };
   onMarkers = (data: PositionedMarker[]) => { };
@@ -24,8 +31,43 @@ export class PlayerPeerConnection {
     this._master?.send(JSON.stringify(msg));
   }
 
+  // setName sets the display name sent to the master. It is sent on every
+  // (re)connection, so that the master can show it in the roster.
+  setName(name: string) {
+    this._name = name;
+    this.send({ type: 'name', name: name });
+  }
+
+  // The player ID is kept for the whole life of the tab (it survives page
+  // refreshes), so that a P2P reconnection resumes the same identity and the
+  // master sees one player instead of one per reconnection.
+  private _clientID(): string {
+    const key = 'player:' + this._roomID;
+    try {
+      const existing = sessionStorage.getItem(key);
+      if (existing) {
+        return existing;
+      }
+    } catch (ex) {
+      console.log('cannot get the stored player ID', ex);
+    }
+    const id = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try {
+      sessionStorage.setItem(key, id);
+    } catch (ex) {
+      console.log('cannot store the player ID', ex);
+    }
+    return id;
+  }
+
   async connect() {
+    // Drop the peer connection of a previous attempt, if any: the master
+    // replaces it when it sees the same player ID again.
+    this._master?.close();
+    this._master = undefined;
+
     const master = new PeerConnection();
+    this._master = master;
 
     const configP = new Promise<RTCConfiguration>((accept, reject) => {
       this._controlConn.onDisconnection = () => {
@@ -42,7 +84,7 @@ export class PlayerPeerConnection {
         } else if ( w ) {
           accept(w.config);
         } else {
-          reject(`unknown message: %{msg}`);
+          reject(`unknown message: ${msg}`);
         }
       };
     })
@@ -57,7 +99,10 @@ export class PlayerPeerConnection {
 
     master.onConnectionChange = (connected) => {
       if ( connected ) {
-        this._master = master;
+        // Queued until the data channel is open. Sent on every
+        // (re)connection so the master can deduplicate refreshed tabs
+        // and always has the current name.
+        master.send(JSON.stringify({ type: 'hello', id: this._clientID(), name: this._name }));
         this.onConnectionChange(this._roomID);
       } else {
         this.onConnectionChange(false);
@@ -143,7 +188,10 @@ class ToPlayerConnection {
 
     this._conn.onMessage = (msg: any) => this.onMessage(msg);
     this._conn.onConnectionChange = (connected: boolean, terminal: boolean) => {
-      if ( terminal && !this._closed ) {
+      if ( this._closed ) {
+        return;
+      }
+      if ( terminal ) {
         // The connection is gone for good: release the RTCPeerConnection
         // and the listener on the control connection. Without this, both
         // would leak for every player that ever joined the room.
@@ -169,7 +217,12 @@ class ToPlayerConnection {
 
 // MasterPeerConnection handles all the connections from the master to all the players.
 export class MasterPeerConnection {
+  // The players with a working data channel and P2P identity, indexed by client ID.
   private _players = new Map<string, ToPlayerConnection>()
+  // All the live connections, including the ones still negotiating, indexed by signaling ID.
+  private _connections = new Map<string, ToPlayerConnection>();
+  // The display names of the connected players, indexed by client ID.
+  private _names = new Map<string, string>();
   private _controlConn: Signaler;
   private _rtcConfig: RTCConfiguration = {};
 
@@ -183,7 +236,16 @@ export class MasterPeerConnection {
   // Callback to signal the number of players connected.
   onPlayersChange = (players: number) => {};
 
+  // Callback to signal the roster of connected players.
+  onRosterChange = (players: PlayerInfo[]) => {};
+
   onPlayerMessage = (playerID: string, message: any) => {};
+
+  private _emitRoster() {
+    const roster: PlayerInfo[] = [];
+    this._names.forEach((name, id) => roster.push({ id: id, name: name }));
+    this.onRosterChange(roster);
+  }
 
   constructor(roomID: string) {
     let auth = ''
@@ -214,18 +276,51 @@ export class MasterPeerConnection {
         sessionStorage.setItem('room:' + welcome.room, welcome.secret);
         this.onConnectionChange(welcome.room);
       } else if (newPlayer) {
-        const id = newPlayer.player_id;
-        console.log(`player ${id} connecting`);
-        const s = new IDSignaler(this._controlConn, id);
+        const wsID = newPlayer.player_id;
+        let clientID: string | undefined;
+        console.log(`player ${wsID} connecting`);
+        const s = new IDSignaler(this._controlConn, wsID);
         const c = new ToPlayerConnection(s, this._rtcConfig);
-        c.onPeerConnectionChange = (connected: boolean) => {
-          if ( connected ) {
-            console.log(`player ${id} connected`);
+        this._connections.set(wsID, c);
+        c.onMessage = (msg: string) => {
+          const o = JSON.parse(msg);
+          if ( o.type === 'hello' ) {
+            const id = typeof o.id === 'string' && o.id ? o.id : wsID;
+            const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '';
+            if ( clientID && clientID !== id && this._players.get(clientID) === c ) {
+              this._players.delete(clientID);
+              this._names.delete(clientID);
+            }
+            clientID = id;
+            const old = this._players.get(id);
+            if ( old && old !== c ) {
+              console.log(`player ${id} reconnecting, replacing the old connection`);
+              this._players.delete(id);
+              old.close();
+            }
             this._players.set(id, c);
-            c.onMessage = (msg: string) => {
-              const o = JSON.parse(msg);
-              this.onPlayerMessage(id, o);
-            };
+            this._names.set(id, name);
+            this._emitRoster();
+            this.onPlayersChange(this._players.size);
+            return;
+          }
+          const playerKey = clientID ?? wsID;
+          if ( o.type === 'name' ) {
+            const name = typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '';
+            if ( this._players.get(playerKey) === c ) {
+              this._names.set(playerKey, name);
+              this._emitRoster();
+            }
+            return;
+          }
+          this.onPlayerMessage(playerKey, o);
+        };
+        c.onPeerConnectionChange = (connected: boolean, terminal: boolean) => {
+          if ( this._connections.get(wsID) !== c ) {
+            return;
+          }
+          if ( connected ) {
+            console.log(`player ${wsID} connected`);
             // Send the current state to the new player right away:
             // PeerConnection.send queues the messages until the data
             // channel is open, so they cannot be lost if the connection
@@ -236,10 +331,17 @@ export class MasterPeerConnection {
             if ( this._lastMarkers != null )
               c.send(this._lastMarkers);
           } else {
-            console.log(`player ${id} disconnected`);
-            this._players.delete(id);
-          }
+            console.log(`player ${wsID} disconnected`);
+            if ( clientID && this._players.get(clientID) === c ) {
+              this._players.delete(clientID);
+              this._names.delete(clientID);
+              this._emitRoster();
+            }
+            if ( terminal ) {
+              this._connections.delete(wsID);
+            }
             this.onPlayersChange(this._players.size);
+          }
         };
       } else if (negotiation) {
         // Nothing to do, IDSignaler handles this already.
@@ -255,10 +357,13 @@ export class MasterPeerConnection {
 
   async close() {
     this._controlConn.close();
-    this._players.forEach((conn) => {
+    this._connections.forEach((conn) => {
       conn.close();
     })
+    this._connections.clear();
     this._players.clear();
+    this._names.clear();
+    this._emitRoster();
   }
 
   async sendMap(data: string) {

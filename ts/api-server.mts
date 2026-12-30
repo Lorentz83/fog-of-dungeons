@@ -90,11 +90,13 @@ export class Signaler extends EventTarget implements ISignaler {
     }
 
     // connects to the server, the promise is resolved when the connection is established.
+    // Any connection from a previous call still lingering is dropped first.
     connect(): Promise<void> {
+        this._s?.close(); // Drop a leftover connection, if any.
         const socket = new WebSocket(this._url);
+        this._s = socket;
         const _sPromise = new Promise<void>((resolve, reject) => {
             socket.addEventListener('open', (ev) => {
-                this._s = socket;
                 resolve();
             });
             socket.addEventListener('error', (ev) => {
@@ -106,7 +108,9 @@ export class Signaler extends EventTarget implements ISignaler {
                 this.onMessage(msg);
             });
             socket.addEventListener('close', (ev) => {
-                this.dispatchEvent(new Event('onMessage'));
+                if ( this._s !== socket ) {
+                    return; // A newer connection replaced this one.
+                }
                 this._s = undefined;
                 this.onDisconnection();
             });

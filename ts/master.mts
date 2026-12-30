@@ -227,6 +227,7 @@ async function initMaster() {
     const serverStatus = document.getElementById('server_status') as HTMLInputElement;
     const disconnectedChip = document.getElementById('disconnected')!;
     const playersNum = document.getElementById('players_num') as HTMLInputElement;
+    const playersList = document.getElementById('players_list') as HTMLUListElement;
 
     playerLinkShare.addEventListener('click', (ev) => {
         if ( playerLink.value == '' ) {
@@ -287,6 +288,14 @@ async function initMaster() {
                 apiRoom = null;
                 api.onPlayersChange = (numPlayers) => {
                     playersNum.value = `${numPlayers}`;
+                };
+                api.onRosterChange = (roster) => {
+                    playersList.innerHTML = '';
+                    for (const p of roster) {
+                        const li = document.createElement('li');
+                        li.innerText = p.name || 'Anonymous';
+                        playersList.appendChild(li);
+                    }
                 };
                 api.onPlayerMessage = (playerID:string, msg:any) => {
                     switch( msg.type ){

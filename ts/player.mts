@@ -57,6 +57,7 @@ class Connection {
     close = () => {}
     reconnect = () => { Promise.reject('not in a room') }
     send: (msg: any) => void = (msg: any) => { throw new Error('not in a room') }
+    setName: (name: string) => void = (name: string) => {}
 
     constructor(api?: PlayerPeerConnection) {
         if ( !api ) {
@@ -65,10 +66,29 @@ class Connection {
         this.close = () => api.close();
         this.reconnect = () => api.connect();
         this.send = (msg) => {api.send(msg)};
+        this.setName = (name) => api.setName(name);
     }
 }
 
-function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement): Connection {
+// loadPlayerName returns the name saved in this browser, if any.
+function loadPlayerName(): string {
+    try {
+        return localStorage.getItem('player:name') || '';
+    } catch (ex) {
+        console.log('cannot get the player name', ex);
+        return '';
+    }
+}
+
+function storePlayerName(name: string) {
+    try {
+        localStorage.setItem('player:name', name);
+    } catch (ex) {
+        console.log('cannot store the player name', ex);
+    }
+}
+
+function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement, name: string): Connection {
     if ( !roomID ) {
         container.innerText = 'Ask your master for a map URL.';
         status.innerText = 'disconnected';
@@ -83,7 +103,8 @@ function loadMap(roomID: string, container: HTMLDivElement, status: HTMLElement)
     const markerPlacer = new MarkerPlacer(container);
 
     const api = new PlayerPeerConnection(roomID);
-        
+    api.setName(name);
+
     api.onMap = (mapURL) => { img.src = mapURL };
     api.onMarkers = (markers) => { markerPlacer.load(markers, false) };
     api.onPointer = (x, y) => { markerPlacer.point(x,y) }
@@ -125,7 +146,19 @@ function playerInit() {
         const roomID = getRoomID();
         const container = document.getElementById('map_container') as HTMLDivElement;
         const status = document.getElementById('status') as HTMLElement;
-        let connection = loadMap(roomID, container, status);
+        const nameInput = document.getElementById('player_name') as HTMLInputElement;
+        nameInput.value = loadPlayerName();
+        let connection = loadMap(roomID, container, status, nameInput.value);
+
+        // Save the name as it is typed, and send it to the master when the
+        // field is committed (enter or focus loss).
+        nameInput.addEventListener('input', () => storePlayerName(nameInput.value));
+        nameInput.addEventListener('change', () => {
+            const name = nameInput.value.trim();
+            nameInput.value = name;
+            storePlayerName(name);
+            connection.setName(name);
+        });
 
         const panAndZoom = new PanAndZoom({
             pan: document.getElementById('zoomable') as HTMLDivElement,
@@ -140,7 +173,7 @@ function playerInit() {
         addEventListener('hashchange', () => {
             connection.close();
             const id = getRoomID();
-            connection = loadMap(id, container, status);
+            connection = loadMap(id, container, status, nameInput.value);
         } );
 
         container.addEventListener('click', ev => {
