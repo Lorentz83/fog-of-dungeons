@@ -470,6 +470,8 @@ export class Painter {
     exportCompression = 0.9;
     notifyDefogCallback: (() => void) | null = null;
     onMarkerChange = (mm: PositionedMarker[]) => {};
+    // onPing is called with the map coordinates when the user right clicks on the map.
+    onPing = (x: number, y: number) => {};
     notifyDefogDelayMs = 500;
     maxUndo = 40;
     minSpanSaveUndoMS = 1000;
@@ -575,6 +577,13 @@ export class Painter {
             const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
             this._saveFogUndo();
             this.defog(point.x, point.y);
+        });
+        // The markers sit on top of the fog canvas and have their own
+        // context menu, so only the right clicks on the bare map get here.
+        this._canvasFog.element.addEventListener('contextmenu', (ev)=>{
+            ev.preventDefault();
+            const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
+            this.onPing(point.x, point.y);
         });
         this._canvasFog.element.addEventListener('mouseleave', (ev)=>  this._cursor.clear() );
     }
