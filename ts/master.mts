@@ -217,6 +217,10 @@ async function initMaster() {
         }
     );
     const painter = new Painter(mapContainer, panAndZoom);
+    painter.onPing = (x, y) => {
+        painter.point(x, y);
+        api?.sendMessage({content: 'pointer', data: {x, y}});
+    };
 
     const mapTable = document.querySelector('#map_table') as HTMLTableElement;
     const mapLineTemplate =  document.querySelector('#map_line_tpl') as HTMLTemplateElement
