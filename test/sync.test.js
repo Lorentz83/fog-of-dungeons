@@ -60,8 +60,7 @@ async function firstMarkerPosition(driver) {
 // The ring is a div with a red inline border, removed after its 3s animation.
 async function hasPingRing(driver) {
   return driver.executeScript(`
-    return [...document.querySelectorAll('#map_container div')]
-      .some(d => d.style.border.includes('red'))`)
+    return [...document.querySelectorAll('#map_container div.point_target')].length > 0`)
 }
 
 // Simulates the player double click used to ping a position on the map.
