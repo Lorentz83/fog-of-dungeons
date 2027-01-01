@@ -218,7 +218,6 @@ async function initMaster() {
     );
     const painter = new Painter(mapContainer, panAndZoom);
     painter.onPing = (x, y) => {
-        painter.point(x, y);
         api?.sendMessage({content: 'pointer', data: {x, y}});
     };
 

@@ -470,7 +470,8 @@ export class Painter {
     exportCompression = 0.9;
     notifyDefogCallback: (() => void) | null = null;
     onMarkerChange = (mm: PositionedMarker[]) => {};
-    // onPing is called with the map coordinates when the user right clicks on the map.
+    // onPing is called with the map coordinates when the user right clicks
+    // on the map. The local pointer is already shown at that point.
     onPing = (x: number, y: number) => {};
     notifyDefogDelayMs = 500;
     maxUndo = 40;
@@ -583,6 +584,7 @@ export class Painter {
         this._canvasFog.element.addEventListener('contextmenu', (ev)=>{
             ev.preventDefault();
             const point = relativeCoordinates(mapContainer, ev.clientX, ev.clientY, zoomFactor);
+            this.point(point.x, point.y);
             this.onPing(point.x, point.y);
         });
         this._canvasFog.element.addEventListener('mouseleave', (ev)=>  this._cursor.clear() );
