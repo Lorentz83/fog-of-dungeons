@@ -128,6 +128,25 @@ test('a player ping appears on the master map and is echoed to all the players',
   await player.wait(async () => await hasPingRing(player), 10000, 'ping was not echoed to the player')
 })
 
+test('a master right click pings the map without defogging and reaches the players', async () => {
+  await createMap(master, 'master ping test')
+
+  player = await newDriver()
+  await player.get(await playerURL(master))
+  await player.wait(async () => (await playerMapSize(player)) !== null, 30000, 'player did not receive the map')
+
+  await master.executeScript(`
+    const c = document.querySelectorAll('#map_container canvas')[1];
+    const r = c.getBoundingClientRect();
+    c.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2, buttons: 2,
+                                                   clientX: r.left + 100, clientY: r.top + 100}));`)
+
+  await master.wait(async () => await hasPingRing(master), 10000, 'ping did not show on the master')
+  await player.wait(async () => await hasPingRing(player), 10000, 'ping did not reach the player')
+  // Pointing is not defogging.
+  expect((await fogPixel(master, 100, 100))[3]).not.toBe(0)
+})
+
 test('the master counts the connected players and notices the disconnections', async () => {
   await createMap(master, 'players count')
 
