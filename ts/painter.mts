@@ -405,7 +405,7 @@ class CustomCanvas {
         });
     }
     
-    setImage(img: string | Blob, config: {resizeCanvas?: boolean, maxWidth?: number, maxHeight?: number, alpha?: boolean} = {}): Promise<void> {
+    setImage(img: string | Blob, config: {zoom?: number, alpha?: boolean} = {}): Promise<void> {
         return new Promise((resolve, reject) => {
             const ri = document.createElement('img');
             ri.addEventListener('error', (ev) => {
@@ -415,19 +415,9 @@ class CustomCanvas {
                 try {
                     let w = this.element.width;
                     let h = this.element.height;
-                    if ( config.resizeCanvas ) {
-                        w = ri.width;
-                        h = ri.height;
-                        let maxWidth = config.maxWidth || 0;
-                        let maxHeight = config.maxHeight || 0;
-                        if ( w > 0 && w > maxWidth ) {
-                            h = Math.floor(h * maxWidth / w);
-                            w = maxWidth;
-                        }
-                        if ( h > 0 && h > maxHeight ) {
-                            w = Math.floor(w * maxHeight / h);
-                            h = maxHeight;
-                        }
+                    if ( config.zoom ) {
+                        w = ri.width * config.zoom;
+                        h = ri.height * config.zoom;
                         this.resize(w, h);
                     }
 
@@ -464,8 +454,6 @@ export class Painter {
     private _markerPlacer: MarkerPlacer;
     private _notifyDefogTimer?: number;
 
-    maxWidth = 1024;
-    maxHeight = 1024;
     exportFormat = 'image/jpeg';
     exportCompression = 0.9;
     notifyDefogCallback: (() => void) | null = null;
@@ -618,9 +606,9 @@ export class Painter {
         return this._canvasFog.setImage(img, {alpha: true});
     }
     
-    async setMap(img: string | Blob): Promise<void> {
+    async setMap(img: string | Blob, zoom: number = 1): Promise<void> {
         this._undoList = [];
-        await this._canvasBase.setImage(img, {resizeCanvas: true, maxWidth: this.maxWidth, maxHeight: this.maxHeight});
+        await this._canvasBase.setImage(img, {zoom: zoom});
         const w = this._canvasBase.element.width;
         const h = this._canvasBase.element.height;
         this._canvasFog.resize(w, h);

@@ -83,7 +83,7 @@ test('zooming out is possible while the map overflows and stops when it fits aga
   }
   const settled = await mapZoom(driver)
   expect(settled).toBeLessThan(1)
-  expect(settled).toBeGreaterThan(0.3)
+  expect(settled).toBeGreaterThan(0.15)
   for (let i = 0; i < 3; i++) {
     await driver.findElement(By.id('zoom_out')).click()
   }

@@ -78,8 +78,12 @@
           <label>
             Load map: <input name="map_file" accept="image/*" type="file" required=""/>
           </label>
+          <label>
+            Scale map: <input name="scale" type="range" max="100" min="10" value="100" />
+          </label>
           <button value="cancel" autofocus formnovalidate>Cancel</button> <button value="submit">OK</button>
         </form>
+        <div class="map_preview_box"><img class="map_preview" alt="preview" src="#"/></div>
       </dialog>
       <div id="edit_page" class="page side_bar_page">
         <header>

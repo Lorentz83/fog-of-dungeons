@@ -1,10 +1,26 @@
-#new_map_dialog {
+#new_map_dialog:open {
+  width: min(60rem, calc(100vw / 2));
+  height: calc( 100vh - 6rem );
+    
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  .map_preview_box {
+    border: 4px inset var(--accent);;
+    border-radius: 6px;
+    overflow: scroll;
+  }
+  
+  & > * {
+    margin: 1em;
+  }
+  
   label {
+    margin-bottom: 1em;
     display: grid;
     gap: .35rem;
     font-weight: 600;
     font-size: .9rem;
-    margin: 1em;
 
     input {
       font-weight: 400;
@@ -12,7 +28,7 @@
   }
 
   button {
-    margin-left: 1em;
+    margin-right: 1em;
   }
 
   button[value="submit"] {
