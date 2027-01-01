@@ -377,7 +377,7 @@ class CustomCanvas {
 
     clear() {
         const ctx = this.element.getContext('2d')!;
-        ctx.clearRect(0, 0, this.element.width, this.element.width);
+        ctx.clearRect(0, 0, this.element.width, this.element.height);
     }
 
     fill(color: string) {

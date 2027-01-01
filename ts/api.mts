@@ -42,7 +42,7 @@ export class PlayerPeerConnection {
         } else if ( w ) {
           accept(w.config);
         } else {
-          reject(`unknown message: %{msg}`);
+          reject(`unknown message: ${JSON.stringify(msg)}`);
         }
       };
     })
@@ -75,6 +75,7 @@ export class PlayerPeerConnection {
           break;
         case 'pointer':
           this.onPointer(data.data.x, data.data.y);
+          break;
         default:
           console.log('unknown data', data);
       }

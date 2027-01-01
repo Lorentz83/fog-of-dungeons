@@ -293,6 +293,7 @@ async function initMaster() {
                         case 'pointer':
                             painter.point(msg.x, msg.y);
                             api?.sendMessage({content: 'pointer', data: {x: msg.x, y: msg.y}});
+                            break;
                         default:
                             console.log(`unknown message ${msg.type} from ${playerID}`);
                     }
