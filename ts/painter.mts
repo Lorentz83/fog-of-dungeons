@@ -168,61 +168,73 @@ export class MarkerPlacer {
         this._markers = new Map();
     }
 
-    // point creates a temporary pointer to highlight a place on the map.
-    point(x: number, y: number) {
-        const s = 40;
-        x = x - s/2;
-        y = y - s/2;
 
+    private svgContainer(svg: string, sizePx: number): HTMLDivElement {
         const p = document.createElement('div');
         this._container.appendChild(p);
-        p.style.border = '5px solid red';
-        p.style.boxSizing = 'border-box';
-        p.style.width = `${s}px`;
-        p.style.height = `${s}px`;
-        p.style.borderRadius = `${s}px`;
+        p.innerHTML = svg;
+        p.firstElementChild?.setAttribute('width', `${sizePx}`);
+        p.firstElementChild?.setAttribute('height', `${sizePx}`);
+        p.style.width = `${sizePx}px`;
+        p.style.height = `${sizePx}px`;
         p.style.position = 'absolute';
-        p.style.top = `${y}px`;
-        p.style.left = `${x}px`;
+        p.style.color = 'red';
+        return p;
+    }
 
-        const pulse = new KeyframeEffect(p, 
-            [ // keyframes
-                { 
-                    transform: "scale(450%)",
-                    opacity: '0',
-                },
-                { 
-                    transform: "scale(100%)",
-                    opacity: '1',
-                },
-                { 
-                    transform: "scale(150%)",
-                },
-                { 
-                    transform: "scale(90%)",
-                },
-                { 
-                    transform: "scale(110%)",
-                    opacity: '1',
-                },
-                { 
-                    transform: "scale(0%)",
-                    opacity: '0',
-                },
-            ],
-            {
-                // keyframe options
-                duration: 3000,
-                direction: "alternate",
-                easing: "ease-in-out",
-                iterations: 1,
-            },
-        );
-        const a = new Animation(pulse, document.timeline);
-        a.play();
-        a.onfinish = ()=>{
-            p.remove();
-        };
+    // point creates a temporary pointer to highlight a place on the map.
+    point(x: number, y: number) {
+        const pointerSize = 40;
+        x = x - pointerSize/2;
+        y = y - pointerSize/2;
+
+        const target = this.svgContainer(targetSvg, pointerSize);
+        this._container.appendChild(target);
+        target.style.top = `${y}px`;
+        target.style.left = `${x}px`;
+        target.classList.add('point_target');
+
+        pulseAndDelete(target);
+
+        // Find the first parent with scrollbars.
+        let scrollable: HTMLElement | null = this._container;
+        while ( true ) {
+            scrollable = scrollable.parentElement;
+            if ( scrollable == null ) {
+                break
+            }
+            if ( scrollable.scrollWidth > scrollable.clientWidth || scrollable.scrollHeight > scrollable.clientHeight ) {
+                break;
+            }
+        }
+        if ( scrollable != null ) {
+            const tBox = target.getBoundingClientRect();
+            const vBox = scrollable.getBoundingClientRect();
+
+            const cx = tBox.left + tBox.width / 2;
+            const cy = tBox.top + tBox.height / 2;
+
+            if ( cy < vBox.top || cy > vBox.bottom || cx < vBox.left || cx > vBox.right ) {
+                // More than half target is out of the viewbox.
+                // Let's add an arrow at the center of the viewbox pointing to the target.
+                const arrow = this.svgContainer(arrowSvg, pointerSize);
+                this._container.appendChild(arrow);
+                
+                // p.getBoundingClientRect().width is the size after the zoom is applied, since we know the 
+                // "original" size we can calculate the zoom without having to pass it here.
+                const zoom = arrow.getBoundingClientRect().width / pointerSize;
+
+                const center = relativeCoordinates(this._container, vBox.left + vBox.width / 2 - pointerSize / 2, vBox.top + vBox.height / 2 - pointerSize / 2, zoom);
+                arrow.style.top = `${center.y}px`;
+                arrow.style.left = `${center.x}px`;
+                arrow.classList.add('point_direction');
+
+                const rot = Math.atan2(y - center.y, x - center.x);
+                const transform = `rotate(${rot}rad)`;
+
+                pulseAndDelete(arrow, transform);
+            }
+        } 
     }
 
     // adds a new marker
@@ -950,7 +962,6 @@ function relativeCoordinates(obj: HTMLElement, x: number, y: number, zoomFactor:
     );
 }
 
-
 class Point {
     x: number;
     y: number;
@@ -982,3 +993,56 @@ class Point {
         return new Point(this.x - v.x, this.y - v.y);
     }
 }
+
+function pulseAndDelete(el: HTMLElement, extraTransform: string = '') {
+    const pulse = new KeyframeEffect(el, 
+        [ // keyframes
+            { 
+                transform: "scale(450%) " + extraTransform,
+                opacity: '0',
+            },
+            { 
+                transform: "scale(100%) " + extraTransform,
+                opacity: '1',
+            },
+            { 
+                transform: "scale(150%) " + extraTransform,
+            },
+            { 
+                transform: "scale(90%) " + extraTransform,
+            },
+            { 
+                transform: "scale(110%) " + extraTransform,
+                opacity: '1',
+            },
+            { 
+                transform: "scale(0%) " + extraTransform,
+                opacity: '0',
+            },
+        ],
+        {
+            // keyframe options
+            duration: 3000,
+            direction: "alternate",
+            easing: "ease-in-out",
+            iterations: 1,
+        },
+    );
+    const a = new Animation(pulse, document.timeline);
+    a.play();
+    a.onfinish = ()=>{
+        el.remove();
+    };
+}
+
+const targetSvg = `
+<svg viewBox="0 0 24 24" height="24px" width="24px" fill="#F00" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 12 0.25195312 A 0.75 0.75 0 0 0 11.25 1.0019531 L 11.25 2.7734375 C 6.7437544 3.13663 3.13663 6.7437544 2.7734375 11.25 L 1.0019531 11.25 A 0.75 0.75 0 0 0 0.25195312 12 A 0.75 0.75 0 0 0 1.0019531 12.75 L 2.7734375 12.75 C 3.13663 17.256245 6.7437544 20.86337 11.25 21.226562 L 11.25 22.998047 A 0.75 0.75 0 0 0 12 23.748047 A 0.75 0.75 0 0 0 12.75 22.998047 L 12.75 21.226562 C 17.256245 20.86337 20.86337 17.256245 21.226562 12.75 L 22.998047 12.75 A 0.75 0.75 0 0 0 23.748047 12 A 0.75 0.75 0 0 0 22.998047 11.25 L 21.226562 11.25 C 20.86337 6.7437544 17.256245 3.13663 12.75 2.7734375 L 12.75 1.0019531 A 0.75 0.75 0 0 0 12 0.25195312 z M 12 4.2441406 C 16.292252 4.2441406 19.755859 7.7077479 19.755859 12 C 19.755859 16.292252 16.292252 19.755859 12 19.755859 C 7.7077479 19.755859 4.2441406 16.292252 4.2441406 12 C 4.2441406 7.7077479 7.7077479 4.2441406 12 4.2441406 z M 12 7.2753906 C 9.4000311 7.2753906 7.2753906 9.4000311 7.2753906 12 C 7.2753906 14.599969 9.4000311 16.724609 12 16.724609 C 14.599969 16.724609 16.724609 14.599969 16.724609 12 C 16.724609 9.4000311 14.599969 7.2753906 12 7.2753906 z M 12 8.7753906 C 13.789309 8.7753906 15.224609 10.210691 15.224609 12 C 15.224609 13.789309 13.789309 15.224609 12 15.224609 C 10.210691 15.224609 8.7753906 13.789309 8.7753906 12 C 8.7753906 10.210691 10.210691 8.7753906 12 8.7753906 z " />
+</svg>
+`;
+
+const arrowSvg = `
+<svg viewBox="0 0 24 24" height="24px" width="24px" fill="#F00" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 14.973393,7.042969 V 8.25 c 0,0 -0.0019,0.798124 0.199219,1.703125 0.09647,0.434128 0.268795,0.884425 0.523437,1.296875 H 11.813237 L 8.4108925,7.96875 a 0.60000002,0.60000002 0 0 0 -0.849609,0.01563 0.60000002,0.60000002 0 0 0 0.01563,0.847656 l 2.5078135,2.417969 H 8.0925335 L 4.8171429,7.976562 a 0.60000002,0.60000002 0 0 0 -0.8476562,0 0.60000002,0.60000002 0 0 0 0,0.847657 L 6.3952675,11.25 H 4.4929241 L 1.2175335,7.976562 a 0.60000002,0.60000002 0 0 0 -0.8476562,0 0.60000002,0.60000002 0 0 0 0,0.847657 L 3.5456585,12 0.3698773,15.175781 a 0.60000002,0.60000002 0 0 0 0,0.847656 0.60000002,0.60000002 0 0 0 0.8476562,0 L 4.4929241,12.75 h 1.9023434 l -2.4257808,2.425781 a 0.60000002,0.60000002 0 0 0 0,0.847656 0.60000002,0.60000002 0 0 0 0.8476562,0 L 8.0925335,12.75 h 1.9921885 l -2.5078135,2.417969 a 0.60000002,0.60000002 0 0 0 -0.01563,0.847656 0.60000002,0.60000002 0 0 0 0.849609,0.01563 l 3.4023445,-3.28125 h 3.882812 C 15.441402,13.162455 15.26908,13.612751 15.172607,14.04688 14.971495,14.951876 14.973388,15.75 14.973388,15.75 v 1.207031 l 0.853516,-0.853515 c 1.382153,-1.382149 4.367938,-2.899989 6.554692,-3.628907 L 23.805424,12 22.381596,11.52539 C 20.194842,10.796472 17.209057,9.278633 15.826909,7.896484 Z" />
+</svg>
+`;
