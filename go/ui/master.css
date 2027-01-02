@@ -1,18 +1,47 @@
-#new_map_dialog {
+#new_map_dialog:open {
+  width: min(55rem, calc(100vw - 6em));
+  height: calc( 100vh - 6rem );
+    
+  display: grid;
+  grid-template-columns: 50% 50%;
+  grid-template-rows: 100%;
+  padding: 1.5rem 0;
+
+  .map_preview_box {
+    border-left: 1px solid var(--accent);;
+    display: flex;
+    flex-direction: column;
+    gap: 1ex;
+    .scrollable {
+      flex-grow: 1;
+      border-radius: 6px;
+      border: 4px inset var(--accent);
+      overflow: scroll;
+    }
+  }
+  
+  & > * {
+    padding: 2rem;
+  }
+  
   label {
+    margin-bottom: 1em;
     display: grid;
     gap: .35rem;
     font-weight: 600;
     font-size: .9rem;
-    margin: 1em;
 
     input {
       font-weight: 400;
+      width: 100%;
+    }
+    input[type="color"] {
+      width: revert;
     }
   }
 
   button {
-    margin-left: 1em;
+    margin-right: 1em;
   }
 
   button[value="submit"] {

@@ -78,8 +78,22 @@
           <label>
             Load map: <input name="map_file" accept="image/*" type="file" required=""/>
           </label>
+          <label>
+            Scale map: <input name="scale" type="range" max="100" min="10" value="100" />
+          </label>
           <button value="cancel" autofocus formnovalidate>Cancel</button> <button value="submit">OK</button>
         </form>
+        <div class="map_preview_box">
+          <label>Map preview</label>
+          <div>
+            Use the "Scale map" slider to adjust the size. <br/>
+            Use this marker as a size reference 
+            <img src="markers.png" style="width: 34px; height: 34px; object-fit: none; object-position: 0 0;" />
+          </div>
+          <div class="scrollable">
+            <img class="map_preview" alt="" src="#"/>
+          </div>
+        </div>
       </dialog>
       <div id="edit_page" class="page side_bar_page">
         <header>

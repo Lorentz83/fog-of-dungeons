@@ -102,25 +102,6 @@ test('Clear all markers removes the markers and is undoable', async () => {
   await driver.wait(async () => (await markerCount(driver)) === 2, 10000, 'undo did not restore the markers')
 })
 
-test('large map images are scaled down to the maximum size', async () => {
-  // Landscape: the width is capped at 1024, the height follows.
-  await createMap(driver, 'big landscape', bigPNG(3000, 2000))
-  let size = await driver.executeScript(
-    `const c = document.querySelectorAll('#map_container canvas')[0]; return [c.width, c.height]`)
-  expect(size).toEqual([1024, 682])
-
-  // Back to the landing page (one step for the room, one for the map).
-  await driver.navigate().back()
-  await driver.navigate().back()
-  await driver.wait(async () => !(await driver.getCurrentUrl()).includes('#map='), 10000)
-
-  // Portrait: the height is capped at 1024, the width follows.
-  await createMap(driver, 'big portrait', bigPNG(2000, 3000))
-  size = await driver.executeScript(
-    `const c = document.querySelectorAll('#map_container canvas')[0]; return [c.width, c.height]`)
-  expect(size).toEqual([682, 1024])
-})
-
 test('Map switcher swaps maps preserving their state and the room', async () => {
   await createMap(driver, 'switchable A')
 

@@ -102,9 +102,11 @@ class NewMapDialog {
     private _name: HTMLInputElement;
     private _fogColor: HTMLInputElement;
     private _file: HTMLInputElement;
+    private _scale: HTMLInputElement;
     private _submit: HTMLButtonElement;
+    private _preview: HTMLImageElement;
 
-    onAccept = (mapName: string, img: Blob, color: string) => { return Promise.resolve() };
+    onAccept = (mapName: string, img: Blob, color: string, zoom: number) => { return Promise.resolve() };
 
     constructor() {
         this._dialog = document.getElementById('new_map_dialog') as HTMLDialogElement;
@@ -113,10 +115,27 @@ class NewMapDialog {
         this._fogColor = document.querySelector('#new_map_dialog input[name="fog_color"]') as HTMLInputElement;
         this._file = document.querySelector('#new_map_dialog input[name="map_file"]') as HTMLInputElement;
         this._submit = document.querySelector('#new_map_dialog button[value="submit"]') as HTMLButtonElement;
+        this._preview = document.querySelector('#new_map_dialog .map_preview') as HTMLImageElement;
+        this._scale = document.querySelector('#new_map_dialog input[name="scale"]') as HTMLInputElement;
+
+        this._form.reset(); // In case of refresh, we don't want old values.
 
         this._submit.addEventListener('click', (ev) => this._submitHandler(ev) );
 
-        document.querySelector('#new_map_dialog button[value="cancel"]')!.addEventListener('click', (ev) => { this._form.reset() });
+        this._file.addEventListener('change', ev => {
+            console.log('file changed', ev);
+            this._preview.src = URL.createObjectURL(this._file.files![0]);
+        })
+
+        this._scale.addEventListener('input', (ev) => {
+            this._preview.style.zoom = `${this._scale.value}%`
+        });
+
+        document.querySelector('#new_map_dialog button[value="cancel"]')!.addEventListener('click', (ev) => { 
+            this._form.reset();
+            this._preview.src = '#';
+            this._preview.style.zoom = `${this._scale.value}%`
+        });
     }
 
     showModal() {
@@ -126,6 +145,7 @@ class NewMapDialog {
     close() {
         this._dialog.close();
         this._form.reset();
+        this._preview.src = '#';
     }
 
     private async _submitHandler(ev: Event) {
@@ -138,7 +158,9 @@ class NewMapDialog {
             const color = this._fogColor.value;
             const name = this._name.value;
             const img = this._file.files![0];
-            await this.onAccept(name, img, color);
+            const zoom = +this._scale.value / 100;
+            // todo here
+            await this.onAccept(name, img, color, zoom);
             this.close();
         } catch(ex) {
             snackBar.alert(`error ${ex}`); // TODO nicer error message.
@@ -385,10 +407,10 @@ async function initMaster() {
     initializeMarkerSelector(document.querySelector('#makers_container') as HTMLElement, painter);
 
     const newMapDialog = new NewMapDialog();
-    newMapDialog.onAccept = async (name: string, img: Blob, color: string) : Promise<void> => {
+    newMapDialog.onAccept = async (name: string, img: Blob, color: string, zoom: number) : Promise<void> => {
         const storage = await storagePromise;
         painter.notifyDefogCallback = null;
-        await painter.setMap(img);
+        await painter.setMap(img, zoom);
         painter.fillFog(color);
 
         const base = painter.saveBase();
